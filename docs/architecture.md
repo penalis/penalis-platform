@@ -1399,6 +1399,8 @@ details/forms/tables on the right; single column on `<= 900px`) with a clean
 single-column key–value summary for **Informasi Akun**, consistent
 natural-width desktop / full-width mobile action buttons, and unified toast
 confirmations:
+- **Historical usernames:** See the [username release proposal](username-release-proposal.md)
+  for future options for releasing reservations and handling old profile URLs.
 - **Unified session rotation (`Penalis_Account_Status::rotate_sessions_keep_current()`):**
   Changing username, email, or password terminates sessions on all other
   devices while keeping the active browser signed in. For username and password
