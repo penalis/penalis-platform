@@ -74,6 +74,37 @@ final class Penalis_Otp {
 	}
 
 	/**
+	 * Run the email-keyed OTP budget check/update under a deterministic advisory lock.
+	 *
+	 * @param string   $email     Target email address.
+	 * @param callable $operation Critical section callback.
+	 * @return mixed
+	 */
+	private static function with_email_budget_lock( $email, callable $operation ) {
+		global $wpdb;
+
+		$can_lock  = is_object( $wpdb ) && method_exists( $wpdb, 'get_var' ) && method_exists( $wpdb, 'prepare' );
+		$lock_name = substr( 'penalis_otp_email_' . md5( strtolower( (string) $email ) ), 0, 64 );
+		$acquired  = false;
+
+		if ( $can_lock ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Advisory lock serializing cross-user OTP email budget updates.
+			$acquired = '1' === (string) $wpdb->get_var(
+				$wpdb->prepare( 'SELECT GET_LOCK( %s, %d )', $lock_name, 2 )
+			);
+		}
+
+		try {
+			return $operation();
+		} finally {
+			if ( $acquired ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Release advisory lock acquired above.
+				$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $lock_name ) );
+			}
+		}
+	}
+
+	/**
 	 * Generic invalid challenge error.
 	 *
 	 * @return WP_Error
@@ -282,53 +313,76 @@ final class Penalis_Otp {
 				$max_issues  = (int) $sec['otp_max_issues'];
 				$daily_limit = (int) $sec['otp_daily_issues'];
 				$now         = time();
-				$subjects    = array(
-					array( 'user:' . $user_id, $max_issues ),
-					array( 'email:' . strtolower( $email ), $max_issues ),
-					array( 'ip:' . Penalis_Rate_Limiter::client_ip(), 20 ),
+				$client_ip   = $enforce_ip ? Penalis_Rate_Limiter::client_ip() : '';
+
+				if ( $enforce_ip && ! Penalis_Rate_Limiter::is_allowed( 'otp_issue_ip', 20, Penalis_Policy::OTP_WINDOW, $client_ip ) ) {
+					return new WP_Error(
+						'penalis_rate_limited',
+						'Terlalu banyak permintaan kode. Silakan coba lagi nanti.',
+						array( 'status' => 429 )
+					);
+				}
+
+				$budget_subjects = array(
+					array( 'user:' . $user_id, $max_issues, Penalis_Policy::OTP_WINDOW ),
+					array( 'email:' . strtolower( $email ), $max_issues, Penalis_Policy::OTP_WINDOW ),
+					array( 'day_user:' . $user_id, $daily_limit, DAY_IN_SECONDS ),
+					array( 'day_email:' . strtolower( $email ), $daily_limit, DAY_IN_SECONDS ),
 				);
 
-				if ( ! $enforce_ip ) {
-					$subjects = array_slice( $subjects, 0, 2 );
+				$budget_result = self::with_email_budget_lock(
+					$email,
+					static function () use ( $budget_subjects, $now, $resend_wait ) {
+						$rows = array();
+
+						foreach ( $budget_subjects as $subject ) {
+							$key    = 'penalis_otp_budget_' . hash_hmac( 'sha256', $subject[0], wp_salt( 'auth' ) );
+							$limit  = (int) $subject[1];
+							$window = (int) $subject[2];
+							$row    = get_transient( $key );
+
+							if ( ! is_array( $row ) || ! isset( $row['count'], $row['last'], $row['until'] ) || (int) $row['until'] <= $now ) {
+								$row = array(
+									'count' => 0,
+									'last'  => 0,
+									'until' => $now + $window,
+								);
+							}
+
+							if ( (int) $row['count'] >= $limit || ( (int) $row['last'] + $resend_wait > $now ) ) {
+								return new WP_Error(
+									'penalis_rate_limited',
+									'Terlalu banyak permintaan kode. Silakan coba lagi nanti.',
+									array( 'status' => 429 )
+								);
+							}
+
+							$rows[ $key ] = $row;
+						}
+
+						foreach ( $rows as $key => $row ) {
+							++$row['count'];
+							$row['last'] = $now;
+
+							if ( ! set_transient( $key, $row, max( 1, (int) $row['until'] - $now ) ) ) {
+								return self::invalid();
+							}
+						}
+
+						return true;
+					}
+				);
+
+				if ( is_wp_error( $budget_result ) ) {
+					return $budget_result;
 				}
 
-				$subjects[] = array( 'day_user:' . $user_id, $daily_limit );
-				$subjects[] = array( 'day_email:' . strtolower( $email ), $daily_limit );
-				$rows       = array();
-
-				foreach ( $subjects as $subject ) {
-					$key   = 'penalis_otp_budget_' . hash_hmac( 'sha256', $subject[0], wp_salt( 'auth' ) );
-					$limit = (int) $subject[1];
-					$row   = get_transient( $key );
-
-					if ( ! is_array( $row ) || ! isset( $row['count'], $row['last'], $row['until'] ) || (int) $row['until'] <= $now ) {
-						$row = array(
-							'count' => 0,
-							'last'  => 0,
-							'until' => $now + ( 0 === strpos( $subject[0], 'day_' ) ? DAY_IN_SECONDS : Penalis_Policy::OTP_WINDOW ),
-						);
-					}
-
-					$is_ip = 0 === strpos( $subject[0], 'ip:' );
-
-					if ( (int) $row['count'] >= $limit || ( ! $is_ip && (int) $row['last'] + $resend_wait > $now ) ) {
-						return new WP_Error(
-							'penalis_rate_limited',
-							'Terlalu banyak permintaan kode. Silakan coba lagi nanti.',
-							array( 'status' => 429 )
-						);
-					}
-
-					$rows[ $key ] = $row;
-				}
-
-				foreach ( $rows as $key => $row ) {
-					++$row['count'];
-					$row['last'] = $now;
-
-					if ( ! set_transient( $key, $row, max( 1, (int) $row['until'] - $now ) ) ) {
-						return self::invalid();
-					}
+				if ( $enforce_ip && ! Penalis_Rate_Limiter::consume( 'otp_issue_ip', 20, Penalis_Policy::OTP_WINDOW, $client_ip ) ) {
+					return new WP_Error(
+						'penalis_rate_limited',
+						'Terlalu banyak permintaan kode. Silakan coba lagi nanti.',
+						array( 'status' => 429 )
+					);
 				}
 
 				$id    = Penalis_Policy::generate_token();

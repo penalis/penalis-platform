@@ -137,12 +137,16 @@ function penalis_last_code() {
  * @return void
  */
 function penalis_reset() {
-	$GLOBALS['penalis_test_users']        = array();
-	$GLOBALS['penalis_test_role_changes'] = array();
-	$GLOBALS['penalis_test_options']      = array();
-	$GLOBALS['penalis_test_transients']   = array();
-	$GLOBALS['penalis_test_mail']         = array();
-	$GLOBALS['penalis_test_cache_deletes'] = array();
+	$GLOBALS['penalis_test_roles']                     = array();
+	$GLOBALS['penalis_test_users']                     = array();
+	$GLOBALS['penalis_test_role_changes']              = array();
+	$GLOBALS['penalis_test_options']                   = array();
+	$GLOBALS['penalis_test_transients']                = array();
+	$GLOBALS['penalis_test_transient_expirations']     = array();
+	$GLOBALS['penalis_test_object_cache']              = array();
+	$GLOBALS['penalis_test_object_cache_expirations']  = array();
+	$GLOBALS['penalis_test_mail']                      = array();
+	$GLOBALS['penalis_test_cache_deletes']             = array();
 	$GLOBALS['penalis_test_cleaned_users'] = array();
 	$GLOBALS['penalis_test_reset_key_users'] = array();
 	$GLOBALS['penalis_test_password_resets'] = array();
@@ -172,7 +176,8 @@ function penalis_reset() {
 		$GLOBALS['penalis_test_mail_fails'],
 		$GLOBALS['penalis_test_db_events'],
 		$GLOBALS['penalis_test_lock_queries'],
-		$GLOBALS['penalis_test_on_lock']
+		$GLOBALS['penalis_test_on_lock'],
+		$GLOBALS['penalis_test_ext_object_cache']
 	);
 	if ( defined( 'LOGGED_IN_COOKIE' ) ) {
 		unset( $_COOKIE[ LOGGED_IN_COOKIE ] );
@@ -375,8 +380,13 @@ penalis_same( 6, Penalis_Policy::OTP_CODE_LENGTH, 'Verification codes are six di
  * ---------------------------------------------------------------------- */
 
 $caps = Penalis_Roles::capabilities();
-penalis_assert( ! empty( $caps['edit_posts'] ), 'Writer role can edit posts.' );
-penalis_assert( ! empty( $caps['publish_posts'] ), 'Writer role can publish posts.' );
+penalis_assert( ! empty( $caps['read'] ), 'Writer role can read.' );
+penalis_assert( ! empty( $caps['upload_files'] ), 'Writer role can upload files.' );
+penalis_assert( ! empty( $caps['edit_posts'] ), 'Writer role can edit own drafts.' );
+penalis_assert( ! empty( $caps['delete_posts'] ), 'Writer role can delete own drafts.' );
+penalis_assert( empty( $caps['publish_posts'] ), 'Writer role cannot publish posts nominally.' );
+penalis_assert( empty( $caps['edit_published_posts'] ), 'Writer role cannot edit published posts nominally.' );
+penalis_assert( empty( $caps['delete_published_posts'] ), 'Writer role cannot delete published posts nominally.' );
 penalis_assert( empty( $caps['edit_others_posts'] ), 'Writer role cannot edit others\' posts.' );
 penalis_assert( empty( $caps['delete_others_posts'] ), 'Writer role cannot delete others\' posts.' );
 penalis_assert( empty( $caps['manage_options'] ), 'Writer role cannot manage options.' );
@@ -385,6 +395,36 @@ penalis_assert( empty( $caps['promote_users'] ), 'Writer role cannot promote use
 penalis_assert( empty( $caps['install_plugins'] ), 'Writer role cannot install plugins.' );
 penalis_assert( empty( $caps['switch_themes'] ), 'Writer role cannot switch themes.' );
 penalis_assert( empty( $caps['unfiltered_html'] ), 'Writer role cannot post unfiltered HTML.' );
+
+// Registering the role strips legacy publish/edit-published/delete-published caps.
+penalis_reset();
+$GLOBALS['penalis_test_roles'][ Penalis_Roles::ROLE ] = new WP_Role(
+	Penalis_Roles::ROLE,
+	array(
+		'read'                   => true,
+		'edit_posts'             => true,
+		'publish_posts'          => true,
+		'edit_published_posts'   => true,
+		'delete_published_posts' => true,
+	)
+);
+Penalis_Roles::register();
+$updated_writer_role = get_role( Penalis_Roles::ROLE );
+penalis_assert( ! empty( $updated_writer_role->capabilities['edit_posts'] ), 'Penalis_Roles::register() preserves edit_posts.' );
+penalis_assert( ! isset( $updated_writer_role->capabilities['publish_posts'] ), 'Penalis_Roles::register() removes publish_posts.' );
+penalis_assert( ! isset( $updated_writer_role->capabilities['edit_published_posts'] ), 'Penalis_Roles::register() removes edit_published_posts.' );
+penalis_assert( ! isset( $updated_writer_role->capabilities['delete_published_posts'] ), 'Penalis_Roles::register() removes delete_published_posts.' );
+
+// Role escalation guard blocks unauthorized promotions to editor and author too.
+$GLOBALS['penalis_test_users'][15] = new WP_User( 15, array( 'subscriber' ) );
+$GLOBALS['penalis_test_users'][16] = new WP_User( 16, array( Penalis_Roles::ROLE ) );
+$GLOBALS['penalis_test_current_user'] = 15;
+Penalis_Access_Control::prevent_role_escalation( 16, 'editor', array( Penalis_Roles::ROLE ) );
+penalis_same( array( Penalis_Roles::ROLE ), $GLOBALS['penalis_test_users'][16]->roles, 'Unauthorized promotion to editor is reverted.' );
+Penalis_Access_Control::prevent_role_escalation( 16, 'author', array( Penalis_Roles::ROLE ) );
+penalis_same( array( Penalis_Roles::ROLE ), $GLOBALS['penalis_test_users'][16]->roles, 'Unauthorized promotion to author is reverted.' );
+Penalis_Access_Control::prevent_role_escalation( 16, 'administrator', array( Penalis_Roles::ROLE ) );
+penalis_same( array( Penalis_Roles::ROLE ), $GLOBALS['penalis_test_users'][16]->roles, 'Unauthorized promotion to administrator is reverted.' );
 
 /* -------------------------------------------------------------------------
  * Account status workflow
@@ -1362,6 +1402,8 @@ $penalis_caps_used = Penalis_Access_Control::map_meta_cap( array( 'delete_posts'
 penalis_assert( in_array( 'do_not_allow', $penalis_caps_used, true ), 'map_meta_cap blocks delete_post on referenced attachment.' );
 $penalis_caps_unused = Penalis_Access_Control::map_meta_cap( array( 'delete_posts' ), 'delete_post', 41, array( 801 ) );
 penalis_assert( ! in_array( 'do_not_allow', $penalis_caps_unused, true ), 'map_meta_cap allows delete_post on unused own attachment.' );
+$penalis_caps_remapped = Penalis_Access_Control::map_meta_cap( array( 'delete_published_posts' ), 'delete_post', 41, array( 801 ) );
+penalis_same( array( 'delete_posts' ), $penalis_caps_remapped, 'map_meta_cap remaps delete_published_posts to delete_posts on unused own attachment.' );
 
 // REST handler: Penalis_Rest_Api::delete_media().
 $GLOBALS['penalis_test_current_user'] = 41;
@@ -6138,6 +6180,38 @@ Penalis_Rate_Limiter::register( 'tag_create', 'writer-1' );
 Penalis_Rate_Limiter::register( 'tag_create', 'writer-1' );
 penalis_same( false, Penalis_Rate_Limiter::guard( 'tag_create', 'writer-1' ), 'The configured limit blocks the third attempt.' );
 penalis_same( true, Penalis_Rate_Limiter::guard( 'tag_create', 'writer-2' ), 'A different subject keeps its own quota.' );
+
+// Transient fallback preserves fixed-window until timestamp and does not extend TTL.
+$GLOBALS['wpdb'] = new Penalis_Test_WPDB();
+Penalis_Rate_Limiter::clear( 'tag_create', 'writer-ttl' );
+Penalis_Rate_Limiter::hit( 'tag_create', 60, 'writer-ttl' );
+$penalis_rl_key = 'penalis_rl_' . md5( 'tag_create|writer-ttl' );
+$penalis_rl_row = get_transient( $penalis_rl_key );
+$penalis_rl_row['until'] = time() + 12;
+set_transient( $penalis_rl_key, $penalis_rl_row, 12 );
+Penalis_Rate_Limiter::hit( 'tag_create', 60, 'writer-ttl' );
+$penalis_rl_after = get_transient( $penalis_rl_key );
+penalis_same( 2, (int) $penalis_rl_after['count'], 'Fixed-window hit increments count.' );
+penalis_same( (int) $penalis_rl_row['until'], (int) $penalis_rl_after['until'], 'Fixed-window hit preserves original until timestamp.' );
+penalis_assert( (int) $GLOBALS['penalis_test_transient_expirations'][ $penalis_rl_key ] <= 12, 'Fixed-window hit does not extend transient TTL.' );
+
+// Atomic consume() on transient fallback stops at limit.
+Penalis_Rate_Limiter::clear( 'tag_create', 'writer-consume' );
+penalis_same( true, Penalis_Rate_Limiter::consume( 'tag_create', 2, 60, 'writer-consume' ), 'First consume succeeds.' );
+penalis_same( true, Penalis_Rate_Limiter::consume( 'tag_create', 2, 60, 'writer-consume' ), 'Second consume succeeds.' );
+penalis_same( false, Penalis_Rate_Limiter::consume( 'tag_create', 2, 60, 'writer-consume' ), 'Third consume is blocked.' );
+
+// External object cache path (Redis) uses atomic add+incr and clears cleanly.
+$GLOBALS['penalis_test_ext_object_cache'] = true;
+Penalis_Rate_Limiter::clear( 'tag_create', 'writer-redis', 60 );
+penalis_same( true, Penalis_Rate_Limiter::is_allowed( 'tag_create', 2, 60, 'writer-redis' ), 'Redis rate limit allows fresh subject.' );
+penalis_same( true, Penalis_Rate_Limiter::consume( 'tag_create', 2, 60, 'writer-redis' ), 'Redis first consume succeeds.' );
+penalis_same( true, Penalis_Rate_Limiter::consume( 'tag_create', 2, 60, 'writer-redis' ), 'Redis second consume succeeds.' );
+penalis_same( false, Penalis_Rate_Limiter::consume( 'tag_create', 2, 60, 'writer-redis' ), 'Redis third consume is blocked.' );
+penalis_same( false, Penalis_Rate_Limiter::is_allowed( 'tag_create', 2, 60, 'writer-redis' ), 'Redis is_allowed reflects blocked state.' );
+Penalis_Rate_Limiter::clear( 'tag_create', 'writer-redis', 60 );
+penalis_same( true, Penalis_Rate_Limiter::is_allowed( 'tag_create', 2, 60, 'writer-redis' ), 'Redis clear resets the current fixed-window bucket.' );
+unset( $GLOBALS['penalis_test_ext_object_cache'] );
 
 unset( $GLOBALS['penalis_test_options']['penalis_rate_limits'] );
 

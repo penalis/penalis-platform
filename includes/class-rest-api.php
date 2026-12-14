@@ -1246,14 +1246,13 @@ final class Penalis_Rest_Api {
 	public static function set_avatar( $request ) {
 		$user_id = get_current_user_id();
 
-		if ( ! Penalis_Rate_Limiter::guard( 'avatar_upload', (string) $user_id ) ) {
+		if ( ! Penalis_Rate_Limiter::guard_and_register( 'avatar_upload', (string) $user_id ) ) {
 			return new WP_Error(
 				'penalis_rate_limited',
 				'Terlalu banyak percobaan mengganti foto profil. Silakan coba lagi nanti.',
 				array( 'status' => 429 )
 			);
 		}
-		Penalis_Rate_Limiter::register( 'avatar_upload', (string) $user_id );
 
 		$files = $request->get_file_params();
 		$file  = isset( $files['file'] ) && is_array( $files['file'] ) ? $files['file'] : null;
@@ -1295,14 +1294,13 @@ final class Penalis_Rest_Api {
 	public static function update_password( $request ) {
 		$user_id = get_current_user_id();
 
-		if ( ! Penalis_Rate_Limiter::guard( 'password_change', (string) $user_id ) ) {
+		if ( ! Penalis_Rate_Limiter::guard_and_register( 'password_change', (string) $user_id ) ) {
 			return new WP_Error(
 				'penalis_rate_limited',
 				'Terlalu banyak percobaan. Silakan coba lagi nanti.',
 				array( 'status' => 429 )
 			);
 		}
-		Penalis_Rate_Limiter::register( 'password_change', (string) $user_id );
 
 		$current = (string) $request->get_param( 'current_password' );
 		$new     = (string) $request->get_param( 'new_password' );
@@ -2004,14 +2002,13 @@ final class Penalis_Rest_Api {
 	public static function delete_media( $request ) {
 		$user_id = get_current_user_id();
 
-		if ( ! Penalis_Rate_Limiter::guard( 'media_delete', (string) $user_id ) ) {
+		if ( ! Penalis_Rate_Limiter::guard_and_register( 'media_delete', (string) $user_id ) ) {
 			return new WP_Error(
 				'penalis_rate_limited',
 				'Terlalu banyak permintaan menghapus media. Silakan coba lagi nanti.',
 				array( 'status' => 429 )
 			);
 		}
-		Penalis_Rate_Limiter::register( 'media_delete', (string) $user_id );
 
 		$attachment_id = (int) $request->get_param( 'id' );
 		$attachment    = $attachment_id > 0 ? get_post( $attachment_id ) : null;

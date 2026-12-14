@@ -19,9 +19,12 @@ final class Penalis_Roles {
 	/**
 	 * Capabilities granted to the writer role.
 	 *
-	 * Deliberately excludes edit_others_posts, delete_others_posts,
-	 * manage_categories, moderate_comments, manage_options, and every
-	 * administrative capability.
+	 * Writers may create, edit, and delete their own drafts and upload media,
+	 * but cannot publish directly or modify/delete published articles even if the
+	 * dynamic access-control layer is inactive. Deliberately excludes
+	 * publish_posts, edit_published_posts, delete_published_posts,
+	 * edit_others_posts, delete_others_posts, manage_categories,
+	 * moderate_comments, manage_options, and every administrative capability.
 	 *
 	 * @return array<string,bool>
 	 */
@@ -30,11 +33,11 @@ final class Penalis_Roles {
 			'read'                   => true,
 			'upload_files'           => true,
 			'edit_posts'             => true,
-			'publish_posts'          => true,
-			'edit_published_posts'   => true,
 			'delete_posts'           => true,
-			'delete_published_posts' => true,
-			// Explicitly denied for clarity and future-proofing.
+			// Explicitly denied for least-privilege defense-in-depth.
+			'publish_posts'          => false,
+			'edit_published_posts'   => false,
+			'delete_published_posts' => false,
 			'edit_others_posts'      => false,
 			'delete_others_posts'    => false,
 			'edit_private_posts'     => false,

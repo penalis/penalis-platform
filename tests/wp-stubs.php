@@ -170,7 +170,7 @@ if ( ! class_exists( 'WP_User' ) ) {
 		 */
 		public function has_cap( $cap ) {
 			$map = array(
-				'penalis_writer' => array( 'read', 'edit_posts', 'publish_posts' ),
+				'penalis_writer' => array( 'read', 'upload_files', 'edit_posts', 'delete_posts' ),
 				'subscriber'     => array( 'read' ),
 				'administrator'  => array( 'manage_options', 'edit_posts', 'publish_posts', 'list_users', 'edit_others_posts' ),
 				'editor'         => array( 'edit_posts', 'publish_posts', 'edit_others_posts' ),
@@ -186,6 +186,83 @@ if ( ! class_exists( 'WP_User' ) ) {
 
 			return false;
 		}
+	}
+}
+
+if ( ! class_exists( 'WP_Role' ) ) {
+	/**
+	 * Minimal WP_Role test double.
+	 */
+	class WP_Role {
+		/** @var string */
+		public $name;
+		/** @var array<string,bool> */
+		public $capabilities;
+
+		/**
+		 * Constructor.
+		 *
+		 * @param string             $name Role slug.
+		 * @param array<string,bool> $caps Capabilities.
+		 */
+		public function __construct( $name, $caps = array() ) {
+			$this->name         = (string) $name;
+			$this->capabilities = (array) $caps;
+		}
+
+		/**
+		 * Add or update a capability.
+		 *
+		 * @param string $cap   Capability.
+		 * @param bool   $grant Grant flag.
+		 * @return void
+		 */
+		public function add_cap( $cap, $grant = true ) {
+			$this->capabilities[ $cap ] = (bool) $grant;
+		}
+
+		/**
+		 * Remove a capability.
+		 *
+		 * @param string $cap Capability.
+		 * @return void
+		 */
+		public function remove_cap( $cap ) {
+			unset( $this->capabilities[ $cap ] );
+		}
+	}
+}
+
+$GLOBALS['penalis_test_roles'] = array();
+
+if ( ! function_exists( 'get_role' ) ) {
+	/**
+	 * Retrieve a role double.
+	 *
+	 * @param string $role Role slug.
+	 * @return WP_Role|null
+	 */
+	function get_role( $role ) {
+		return isset( $GLOBALS['penalis_test_roles'][ $role ] ) ? $GLOBALS['penalis_test_roles'][ $role ] : null;
+	}
+}
+
+if ( ! function_exists( 'add_role' ) ) {
+	/**
+	 * Register a role double.
+	 *
+	 * @param string             $role         Role slug.
+	 * @param string             $display_name Display name.
+	 * @param array<string,bool> $capabilities Capabilities.
+	 * @return WP_Role|null
+	 */
+	function add_role( $role, $display_name, $capabilities = array() ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundInExtendedClass
+		if ( isset( $GLOBALS['penalis_test_roles'][ $role ] ) ) {
+			return null;
+		}
+
+		$GLOBALS['penalis_test_roles'][ $role ] = new WP_Role( $role, $capabilities );
+		return $GLOBALS['penalis_test_roles'][ $role ];
 	}
 }
 
@@ -663,6 +740,90 @@ if ( ! function_exists( 'clean_user_cache' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_using_ext_object_cache' ) ) {
+	/**
+	 * External object cache toggle double.
+	 *
+	 * @return bool
+	 */
+	function wp_using_ext_object_cache() {
+		return ! empty( $GLOBALS['penalis_test_ext_object_cache'] );
+	}
+}
+
+if ( ! function_exists( 'wp_cache_get' ) ) {
+	/**
+	 * Read from the in-memory test object cache.
+	 *
+	 * @param string $key   Key.
+	 * @param string $group Group.
+	 * @return mixed
+	 */
+	function wp_cache_get( $key, $group = '' ) {
+		$bucket = $group . ':' . $key;
+		return isset( $GLOBALS['penalis_test_object_cache'] ) && array_key_exists( $bucket, $GLOBALS['penalis_test_object_cache'] )
+			? $GLOBALS['penalis_test_object_cache'][ $bucket ]
+			: false;
+	}
+}
+
+if ( ! function_exists( 'wp_cache_set' ) ) {
+	/**
+	 * Write to the in-memory test object cache.
+	 *
+	 * @param string $key    Key.
+	 * @param mixed  $data   Value.
+	 * @param string $group  Group.
+	 * @param int    $expire Expiration.
+	 * @return bool
+	 */
+	function wp_cache_set( $key, $data, $group = '', $expire = 0 ) {
+		$GLOBALS['penalis_test_object_cache'][ $group . ':' . $key ]            = $data;
+		$GLOBALS['penalis_test_object_cache_expirations'][ $group . ':' . $key ] = (int) $expire;
+		return true;
+	}
+}
+
+if ( ! function_exists( 'wp_cache_add' ) ) {
+	/**
+	 * Add to the in-memory test object cache only when absent.
+	 *
+	 * @param string $key    Key.
+	 * @param mixed  $data   Value.
+	 * @param string $group  Group.
+	 * @param int    $expire Expiration.
+	 * @return bool
+	 */
+	function wp_cache_add( $key, $data, $group = '', $expire = 0 ) {
+		$bucket = $group . ':' . $key;
+		if ( isset( $GLOBALS['penalis_test_object_cache'] ) && array_key_exists( $bucket, $GLOBALS['penalis_test_object_cache'] ) ) {
+			return false;
+		}
+		$GLOBALS['penalis_test_object_cache'][ $bucket ]            = $data;
+		$GLOBALS['penalis_test_object_cache_expirations'][ $bucket ] = (int) $expire;
+		return true;
+	}
+}
+
+if ( ! function_exists( 'wp_cache_incr' ) ) {
+	/**
+	 * Increment an integer in the test object cache.
+	 *
+	 * @param string $key    Key.
+	 * @param int    $offset Offset.
+	 * @param string $group  Group.
+	 * @return int|false
+	 */
+	function wp_cache_incr( $key, $offset = 1, $group = '' ) {
+		$bucket = $group . ':' . $key;
+		if ( ! isset( $GLOBALS['penalis_test_object_cache'] ) || ! array_key_exists( $bucket, $GLOBALS['penalis_test_object_cache'] ) ) {
+			return false;
+		}
+		$GLOBALS['penalis_test_object_cache'][ $bucket ] = (int) $GLOBALS['penalis_test_object_cache'][ $bucket ] + (int) $offset;
+		return $GLOBALS['penalis_test_object_cache'][ $bucket ];
+	}
+}
+
 if ( ! function_exists( 'wp_cache_delete' ) ) {
 	/**
 	 * Record cache deletion.
@@ -672,7 +833,9 @@ if ( ! function_exists( 'wp_cache_delete' ) ) {
 	 * @return bool
 	 */
 	function wp_cache_delete( $key, $group = '' ) {
-		$GLOBALS['penalis_test_cache_deletes'][] = $group . ':' . $key;
+		$bucket = $group . ':' . $key;
+		$GLOBALS['penalis_test_cache_deletes'][] = $bucket;
+		unset( $GLOBALS['penalis_test_object_cache'][ $bucket ] );
 		return true;
 	}
 }
@@ -1556,12 +1719,14 @@ if ( ! function_exists( 'set_transient' ) ) {
 	/**
 	 * Set transient stub.
 	 *
-	 * @param string $name  Name.
-	 * @param mixed  $value Value.
+	 * @param string $name       Name.
+	 * @param mixed  $value      Value.
+	 * @param int    $expiration Expiration seconds.
 	 * @return bool
 	 */
-	function set_transient( $name, $value ) {
-		$GLOBALS['penalis_test_transients'][ $name ] = $value;
+	function set_transient( $name, $value, $expiration = 0 ) {
+		$GLOBALS['penalis_test_transients'][ $name ]            = $value;
+		$GLOBALS['penalis_test_transient_expirations'][ $name ] = (int) $expiration;
 		return true;
 	}
 }

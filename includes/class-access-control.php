@@ -352,6 +352,12 @@ final class Penalis_Access_Control {
 		}
 
 		if ( Penalis_Account_Status::can_write( $user_id ) ) {
+			if ( ! self::can_access_wp_admin( $user ) ) {
+				$allcaps['publish_posts']          = false;
+				$allcaps['edit_published_posts']   = false;
+				$allcaps['delete_published_posts'] = false;
+			}
+
 			return $allcaps;
 		}
 
@@ -1070,7 +1076,7 @@ final class Penalis_Access_Control {
 			return;
 		}
 
-		if ( 'administrator' === $new_role && ! current_user_can( 'promote_users' ) ) {
+		if ( in_array( $new_role, array( 'administrator', 'editor', 'author' ), true ) && ! current_user_can( 'promote_users' ) ) {
 			// Revert by restoring the previous role.
 			$previous = is_array( $old_roles ) && ! empty( $old_roles ) ? $old_roles[0] : 'subscriber';
 			$user     = get_userdata( (int) $user_id );
@@ -1230,8 +1236,20 @@ final class Penalis_Access_Control {
 		if ( 'attachment' === $post->post_type ) {
 			if ( 'publish_post' === $cap ) {
 				$caps[] = 'do_not_allow';
-			} elseif ( 'delete_post' === $cap && Penalis_Media_Usage::is_in_use( (int) $post->ID ) ) {
-				$caps[] = 'do_not_allow';
+			} elseif ( 'delete_post' === $cap ) {
+				if ( Penalis_Media_Usage::is_in_use( (int) $post->ID ) ) {
+					$caps[] = 'do_not_allow';
+				} else {
+					// Core maps attachment deletion to `delete_published_posts` when
+					// `post_parent` is a published article. Remap to `delete_posts`
+					// so writers with least-privilege role caps can still delete
+					// their own unreferenced attachments.
+					foreach ( $caps as $index => $mapped_cap ) {
+						if ( 'delete_published_posts' === $mapped_cap ) {
+							$caps[ $index ] = 'delete_posts';
+						}
+					}
+				}
 			}
 
 			return $caps;

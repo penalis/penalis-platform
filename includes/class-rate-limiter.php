@@ -32,6 +32,12 @@ final class Penalis_Rate_Limiter {
 	/** Option holding the trusted proxy list, one entry per line. */
 	const OPTION_PROXIES = 'penalis_trusted_proxies';
 
+	/** Object cache group for fixed-window counters when an external cache is active. */
+	const CACHE_GROUP = 'penalis_rl';
+
+	/** Advisory lock wait timeout (seconds) for the transient fallback path. */
+	const LOCK_TIMEOUT = 2;
+
 	/** Upper bounds accepted from the settings screen. */
 	const MAX_LIMIT  = 1000;
 	const MAX_WINDOW = DAY_IN_SECONDS;
@@ -435,12 +441,80 @@ final class Penalis_Rate_Limiter {
 	/**
 	 * Build a non-reversible transient key.
 	 *
-	 * @param string $action Action name.
+	 * @param string $action  Action name.
 	 * @param string $subject Subject (IP, email, user ID).
 	 * @return string
 	 */
 	private static function key( $action, $subject ) {
 		return 'penalis_rl_' . md5( $action . '|' . strtolower( (string) $subject ) );
+	}
+
+	/**
+	 * Fixed-window bucket index for object-cache counters.
+	 *
+	 * @param int $window Window in seconds.
+	 * @return int
+	 */
+	private static function bucket( $window ) {
+		$window = max( 1, (int) $window );
+
+		return intdiv( time(), $window );
+	}
+
+	/**
+	 * Cache key scoped to the current fixed window bucket.
+	 *
+	 * @param string $action  Action name.
+	 * @param string $subject Subject.
+	 * @param int    $window  Window in seconds.
+	 * @return string
+	 */
+	private static function cache_key( $action, $subject, $window ) {
+		return self::key( $action, $subject ) . '_' . self::bucket( $window );
+	}
+
+	/**
+	 * Whether atomic external object-cache counter primitives are available.
+	 *
+	 * @return bool
+	 */
+	private static function use_ext_object_cache() {
+		return function_exists( 'wp_using_ext_object_cache' )
+			&& wp_using_ext_object_cache()
+			&& function_exists( 'wp_cache_get' )
+			&& function_exists( 'wp_cache_add' )
+			&& function_exists( 'wp_cache_incr' );
+	}
+
+	/**
+	 * Run a callback under a per-bucket MySQL advisory lock on the transient path.
+	 *
+	 * @param string   $key      Transient key.
+	 * @param callable $callback Critical section callback.
+	 * @return mixed
+	 */
+	private static function with_lock( $key, callable $callback ) {
+		global $wpdb;
+
+		$can_lock  = is_object( $wpdb ) && method_exists( $wpdb, 'get_var' ) && method_exists( $wpdb, 'prepare' );
+		$lock_name = substr( 'penalis_rl_' . md5( (string) $key ), 0, 64 );
+		$acquired  = false;
+
+		if ( $can_lock ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Advisory lock serializing non-Redis transient fallback.
+			$acquired = '1' === (string) $wpdb->get_var(
+				$wpdb->prepare( 'SELECT GET_LOCK( %s, %d )', $lock_name, self::LOCK_TIMEOUT )
+			);
+		}
+
+		try {
+			return $callback();
+		} finally {
+			if ( $acquired ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Release advisory lock acquired above.
+				$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $lock_name ) );
+			}
+		}
 	}
 
 	/**
@@ -457,18 +531,32 @@ final class Penalis_Rate_Limiter {
 			$subject = self::client_ip();
 		}
 
+		$limit  = (int) $limit;
+		$window = max( 1, (int) $window );
+
+		if ( $limit <= 0 ) {
+			return false;
+		}
+
+		if ( self::use_ext_object_cache() ) {
+			$count = (int) wp_cache_get( self::cache_key( $action, $subject, $window ), self::CACHE_GROUP );
+
+			return $count < $limit;
+		}
+
 		$key   = self::key( $action, $subject );
 		$state = get_transient( $key );
+		$now   = time();
 
-		if ( ! is_array( $state ) ) {
+		if ( ! is_array( $state ) || ! isset( $state['count'], $state['until'] ) || (int) $state['until'] <= $now ) {
 			return true;
 		}
 
-		return (int) $state['count'] < (int) $limit;
+		return (int) $state['count'] < $limit;
 	}
 
 	/**
-	 * Record an attempt.
+	 * Record an attempt in a fixed window without extending the expiration.
 	 *
 	 * @param string $action  Action name.
 	 * @param int    $window  Window in seconds.
@@ -480,18 +568,107 @@ final class Penalis_Rate_Limiter {
 			$subject = self::client_ip();
 		}
 
-		$key   = self::key( $action, $subject );
-		$state = get_transient( $key );
+		$window = max( 1, (int) $window );
 
-		if ( ! is_array( $state ) || ! isset( $state['count'] ) ) {
-			$state = array(
-				'count' => 0,
-				'start' => time(),
-			);
+		if ( self::use_ext_object_cache() ) {
+			$cache_key = self::cache_key( $action, $subject, $window );
+			wp_cache_add( $cache_key, 0, self::CACHE_GROUP, $window + 1 );
+			wp_cache_incr( $cache_key, 1, self::CACHE_GROUP );
+			return;
 		}
 
-		$state['count'] = (int) $state['count'] + 1;
-		set_transient( $key, $state, (int) $window );
+		$key = self::key( $action, $subject );
+
+		self::with_lock(
+			$key,
+			static function () use ( $key, $window ) {
+				$now   = time();
+				$state = get_transient( $key );
+
+				if ( ! is_array( $state ) || ! isset( $state['count'], $state['until'] ) || (int) $state['until'] <= $now ) {
+					$state = array(
+						'count' => 0,
+						'until' => $now + $window,
+					);
+				}
+
+				$state['count'] = (int) $state['count'] + 1;
+				set_transient( $key, $state, max( 1, (int) $state['until'] - $now ) );
+			}
+		);
+	}
+
+	/**
+	 * Atomically check the limit and consume one attempt in the current fixed window.
+	 *
+	 * @param string $action  Action name.
+	 * @param int    $limit   Maximum attempts per window.
+	 * @param int    $window  Window in seconds.
+	 * @param string $subject Subject; defaults to client IP.
+	 * @return bool True when allowed and recorded, false when limit exceeded.
+	 */
+	public static function consume( $action, $limit, $window, $subject = '' ) {
+		if ( '' === $subject ) {
+			$subject = self::client_ip();
+		}
+
+		$limit  = (int) $limit;
+		$window = max( 1, (int) $window );
+
+		if ( $limit <= 0 ) {
+			return false;
+		}
+
+		if ( self::use_ext_object_cache() ) {
+			$cache_key = self::cache_key( $action, $subject, $window );
+			if ( (int) wp_cache_get( $cache_key, self::CACHE_GROUP ) >= $limit ) {
+				return false;
+			}
+
+			wp_cache_add( $cache_key, 0, self::CACHE_GROUP, $window + 1 );
+			$new_count = (int) wp_cache_incr( $cache_key, 1, self::CACHE_GROUP );
+
+			return $new_count <= $limit;
+		}
+
+		$key = self::key( $action, $subject );
+
+		return (bool) self::with_lock(
+			$key,
+			static function () use ( $key, $limit, $window ) {
+				$now   = time();
+				$state = get_transient( $key );
+
+				if ( ! is_array( $state ) || ! isset( $state['count'], $state['until'] ) || (int) $state['until'] <= $now ) {
+					$state = array(
+						'count' => 0,
+						'until' => $now + $window,
+					);
+				}
+
+				if ( (int) $state['count'] >= $limit ) {
+					return false;
+				}
+
+				$state['count'] = (int) $state['count'] + 1;
+				set_transient( $key, $state, max( 1, (int) $state['until'] - $now ) );
+
+				return true;
+			}
+		);
+	}
+
+	/**
+	 * Atomically check and consume one attempt using the configured action rule.
+	 *
+	 * @param string $action  Action name.
+	 * @param string $subject Subject; defaults to the client IP.
+	 * @return bool
+	 */
+	public static function guard_and_register( $action, $subject = '' ) {
+		$rule = self::rule( $action );
+
+		return self::consume( $action, $rule['limit'], $rule['window'], $subject );
 	}
 
 	/**
@@ -499,10 +676,16 @@ final class Penalis_Rate_Limiter {
 	 *
 	 * @param string $action  Action.
 	 * @param string $subject Subject.
+	 * @param int    $window  Optional custom window in seconds when clearing a non-rule bucket.
 	 * @return void
 	 */
-	public static function clear( $action, $subject ) {
+	public static function clear( $action, $subject, $window = 0 ) {
 		delete_transient( self::key( $action, $subject ) );
+
+		if ( self::use_ext_object_cache() && function_exists( 'wp_cache_delete' ) ) {
+			$resolved_window = (int) $window > 0 ? (int) $window : (int) self::rule( $action )['window'];
+			wp_cache_delete( self::cache_key( $action, $subject, $resolved_window ), self::CACHE_GROUP );
+		}
 	}
 
 	/**

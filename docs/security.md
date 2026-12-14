@@ -94,11 +94,18 @@ Penalis Platform enforces authorization across eight independent layers so a bug
 or misconfiguration in one layer cannot expose private content or grant
 unauthorized publishing:
 
-1. **Account Status Check (`Penalis_Account_Status::can_write()`):** Requires
+1. **Least-Privilege Role Definition (`Penalis_Roles`):** The `penalis_writer`
+   role holds only `read`, `upload_files`, `edit_posts`, and `delete_posts` in
+   `wp_user_roles`; `publish_posts`, `edit_published_posts`, and
+   `delete_published_posts` are explicitly `false` at rest so writers cannot
+   publish or delete published content even if the runtime hooks are inactive.
+2. **Account Status Check (`Penalis_Account_Status::can_write()`):** Requires
    both `_penalis_account_status === 'active'` and `_penalis_access_enabled === '1'`.
-2. **Dynamic Capability Filter (`user_has_cap`):** Strips write capabilities
-   from any restricted account that does not satisfy `can_write()`.
-3. **Meta Capability Mapping (`map_meta_cap`):** Adds `do_not_allow` to:
+3. **Dynamic Capability Filter (`user_has_cap`):** Strips write capabilities
+   from any restricted account that does not satisfy `can_write()`, and ensures
+   active non-staff writers never receive `publish_posts`,
+   `edit_published_posts`, or `delete_published_posts`.
+4. **Meta Capability Mapping (`map_meta_cap`):** Adds `do_not_allow` to:
    - `publish_post` for all writers (writers can never publish directly);
    - `edit_post` when the post is not owned by the writer, is already published,
      or is locked by its editorial state (`pending_review` or `rejected`);
@@ -106,10 +113,12 @@ unauthorized publishing:
      the post is a published article (`publish` status or editorial state
      `published`), or when an attachment is still referenced by any active post
      (`publish`, `pending`, `draft`, `future`, `private` — featured image or
-     inline HTML) or avatar (`Penalis_Media_Usage`). Writers keep deleting
-     their own drafts and unused media; reviewer takedowns are audited and
-     recoverable from **Penalis → Karya Terhapus**.
-4. **REST Dispatch Guard (`rest_pre_dispatch`):**
+     inline HTML) or avatar (`Penalis_Media_Usage`). For unreferenced own
+     attachments whose `post_parent` is a published article, `map_meta_cap`
+     remaps `delete_published_posts` to `delete_posts` so writers can still
+     clean up unused media; reviewer takedowns are audited and recoverable from
+     **Penalis → Karya Terhapus**.
+5. **REST Dispatch Guard (`rest_pre_dispatch`):**
    - Blocks restricted users from administrative core routes (`/wp/v2/users`,
      `/wp/v2/settings`, `/wp/v2/plugins`, `/wp/v2/themes`, `/wp/v2/pages`,
      `/wp/v2/templates`, `/wp/v2/menus`, `/wp/v2/widgets`, etc.), allowing only
