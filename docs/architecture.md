@@ -77,7 +77,13 @@ penalis-platform/
 │   ├── class-email-log.php               Capped delivery log for transactional email; never stores one-time secrets
 │   ├── class-email-log-admin.php         Penalis → Log Email screen: test send, template preview, resend
 │   ├── class-access-control.php          Login gate, capability filters, REST guards, upload validation
-│   ├── class-rest-api.php                penalis/v1 REST endpoints
+│   ├── class-rest-api.php                penalis/v1 REST router, permission guards, cache headers, and delegator facade
+│   ├── class-rest-serializers.php        Shared REST article/media payload builders and ownership lookups
+│   ├── class-rest-auth-controller.php    Public registration, OTP verification, legacy activation, and password reset endpoints
+│   ├── class-rest-account-controller.php Signed-in account, profile, username, email change, avatar, and password endpoints
+│   ├── class-rest-articles-controller.php Writer articles, review queue, submission, and reviewer decision endpoints
+│   ├── class-rest-media-controller.php   Writer media library listing/deletion and tag creation endpoints
+│   ├── class-rest-community-controller.php Notifications, public authors directory, and #KalimatHariIni endpoints
 │   ├── class-registration.php            Self-service writer registration and email verification
 │   ├── class-legacy-activation.php       Legacy contributor self-service and admin activation
 │   ├── class-password-reset.php          Dashboard forgot/reset password flow
