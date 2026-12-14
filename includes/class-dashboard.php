@@ -536,10 +536,10 @@ final class Penalis_Dashboard {
 	 * for the writer dashboard, or null when `penalis-event` is inactive or no
 	 * edition is currently open for registration.
 	 *
-	 * Supports an extension filter (`penalis_platform_open_event`) so future
-	 * versions of `penalis-event` (or custom integrations) can supply or
-	 * suppress the payload directly, with a defensive fallback to
-	 * `penalis-event` v1.1.0+.
+	 * Supports an extension filter (`penalis_platform_open_event`) so external
+	 * integrations can override or suppress the payload directly, otherwise
+	 * delegating to `Penalis_Event_Frontend::open_event_announcement()` while
+	 * enforcing same-origin thumbnail URLs for the dashboard SPA.
 	 *
 	 * @return array<string,mixed>|null
 	 */
@@ -562,80 +562,16 @@ final class Penalis_Dashboard {
 		}
 
 		if (
-			! class_exists( 'Penalis_Event_Repository' )
-			|| ! class_exists( 'Penalis_Event_Policy' )
-			|| ! class_exists( 'Penalis_Event_Frontend' )
+			! class_exists( 'Penalis_Event_Frontend' )
+			|| ! method_exists( 'Penalis_Event_Frontend', 'open_event_announcement' )
 		) {
 			return null;
 		}
 
 		try {
-			$editions = Penalis_Event_Repository::list_editions( array( 'public_only' => true ) );
-			if ( ! is_array( $editions ) || empty( $editions ) ) {
-				return null;
-			}
+			$announcement = Penalis_Event_Frontend::open_event_announcement();
 
-			$open_editions = array_values(
-				array_filter(
-					$editions,
-					static function ( $edition ) {
-						return is_array( $edition )
-							&& isset( $edition['effective_status'] )
-							&& Penalis_Event_Policy::STATUS_OPEN === (string) $edition['effective_status'];
-					}
-				)
-			);
-
-			if ( empty( $open_editions ) ) {
-				return null;
-			}
-
-			usort(
-				$open_editions,
-				static function ( $a, $b ) {
-					$date_a = isset( $a['event_date'] ) && '' !== trim( (string) $a['event_date'] ) ? (string) $a['event_date'] : '9999-12-31';
-					$date_b = isset( $b['event_date'] ) && '' !== trim( (string) $b['event_date'] ) ? (string) $b['event_date'] : '9999-12-31';
-					if ( $date_a !== $date_b ) {
-						return strcmp( $date_a, $date_b );
-					}
-					return (int) ( $b['id'] ?? 0 ) <=> (int) ( $a['id'] ?? 0 );
-				}
-			);
-
-			$edition  = $open_editions[0];
-			$capacity = max( 1, (int) ( $edition['capacity'] ?? 0 ) );
-			$count    = max( 0, (int) ( $edition['registration_count'] ?? 0 ) );
-			$seats    = max( 0, $capacity - $count );
-
-			$thumbnail_url = '';
-			$thumb_id      = isset( $edition['thumbnail_id'] ) ? (int) $edition['thumbnail_id'] : 0;
-			if ( $thumb_id > 0 && function_exists( 'wp_get_attachment_image_url' ) ) {
-				$raw_thumb = wp_get_attachment_image_url( $thumb_id, 'medium' );
-				if ( is_string( $raw_thumb ) && '' !== $raw_thumb ) {
-					$thumbnail_url = $raw_thumb;
-				}
-			}
-
-			$series_slug  = (string) ( $edition['series_slug'] ?? '' );
-			$edition_slug = (string) ( $edition['slug'] ?? '' );
-			$url          = ( '' !== $series_slug && '' !== $edition_slug )
-				? Penalis_Event_Frontend::edition_url( $series_slug, $edition_slug )
-				: Penalis_Event_Frontend::events_home_url();
-
-			return self::sanitize_open_event_payload(
-				array(
-					'id'             => (int) ( $edition['id'] ?? 0 ),
-					'seriesName'     => (string) ( $edition['series_name'] ?? '' ),
-					'name'           => (string) ( $edition['name'] ?? '' ),
-					'dateLabel'      => Penalis_Event_Policy::format_short_indonesian_date( (string) ( $edition['event_date'] ?? '' ) ),
-					'timeLabel'      => Penalis_Event_Policy::format_time_range( (string) ( $edition['start_time'] ?? '' ), (string) ( $edition['end_time'] ?? '' ) ),
-					'venue'          => (string) ( $edition['venue'] ?? '' ),
-					'remainingSeats' => $seats,
-					'capacity'       => $capacity,
-					'thumbnailUrl'   => $thumbnail_url,
-					'url'            => $url,
-				)
-			);
+			return is_array( $announcement ) ? self::sanitize_open_event_payload( $announcement ) : null;
 		} catch ( Throwable $e ) {
 			return null;
 		}

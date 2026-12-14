@@ -142,7 +142,8 @@ penalis-platform/
 │   └── styles/                           Dashboard CSS: tokens.css, main.css (@import index), section files (incl. share-card.css)
 ├── build/                                Generated production Vite bundle and manifest (gitignored)
 ├── tests/
-│   ├── run-tests.php                     Zero-dependency PHP unit and workflow test suite
+│   ├── run-tests.php                     Zero-dependency PHP test runner executing ordered domain suites
+│   ├── suites/                           Modular domain test suites (`01-policy-roles-account.php` … `08-config-and-editorial-notes.php`)
 │   └── wp-stubs.php                      Minimal WordPress stubs for isolated PHP testing
 └── docs/                                 Developer documentation
 ```
@@ -1384,13 +1385,16 @@ Provides a loosely coupled integration with the separate `penalis-event` plugin
 so active writers see a single **Event Penalis Selanjutnya** spotlight card on
 **Ringkasan** (above `#KalimatHariIni`) whenever an offline community event
 edition is open for registration:
-- **Extension filter & defensive fallback:** `Penalis_Dashboard::open_event_announcement()`
+- **Extension filter & delegation:** `Penalis_Dashboard::open_event_announcement()`
   first applies `penalis_platform_open_event` (allowing an external override or
-  `false` suppression), then falls back inside `class_exists()` + `try/catch` to
+  `false` suppression), then delegates inside `class_exists()` + `try/catch` to
+  `Penalis_Event_Frontend::open_event_announcement()` (which queries
   `Penalis_Event_Repository::list_editions(['public_only' => true])` filtered by
-  `effective_status === 'open'` (automatically ignoring `coming_soon`/TBA,
-  `scheduled`, `full`, and `closed` editions). When `penalis-event` is inactive
-  or no edition is open, it returns `null` with zero errors or extra requests.
+  `effective_status === 'open'`, ignoring `coming_soon`/TBA, `scheduled`, `full`,
+  and `closed` editions) and passes the payload through
+  `Penalis_Dashboard::sanitize_open_event_payload()` for same-origin thumbnail
+  normalization. When `penalis-event` is inactive or no edition is open, it
+  returns `null` with zero errors or extra requests.
 - **Bootstrap delivery & per-edition dismissal:** Injected into
   `window.penalisDashboard.openEvent` for `role === 'writer'` only (zero extra
   REST round-trips). `OpenEventBanner.tsx` displays the segment/fragment title,
