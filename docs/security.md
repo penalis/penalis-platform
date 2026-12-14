@@ -337,7 +337,7 @@ changes:
 
 ## 7. Rate Limits & Abuse Controls
 
-Transient-based rate limits (`Penalis_Rate_Limiter`):
+Hybrid atomic rate limits (`Penalis_Rate_Limiter` — object cache `wp_cache_add()`/`wp_cache_incr()` with Redis in production; MySQL `GET_LOCK()` fixed-window transient fallback locally):
 
 | Operation | Scope | Limit |
 | --- | --- | --- |
@@ -473,7 +473,7 @@ duplicating API keys:
 3. **Cache Exclusions:** Exclude `/dashboard/*` and `/wp-json/penalis/*` from
    CDN and full-page caches. The plugin sends `Cache-Control: private, no-store`
    and `X-Robots-Tag: noindex`, which reverse proxies must honor.
-4. **WAF / Edge Rate Limiting:** Transient rate limits operate per WordPress
-   instance; pair them with Cloudflare or Nginx rate limiting on public
-   authentication endpoints in production.
+4. **WAF / Edge Rate Limiting:** `Penalis_Rate_Limiter` counters operate per
+   WordPress instance/object-cache store; pair them with Cloudflare or Nginx rate
+   limiting on public authentication endpoints in production.
 

@@ -108,7 +108,7 @@ penalis-platform/
 │   ├── class-author-archive.php          Public author archive template routing, profile data, and scoped assets
 │   ├── class-emails.php                  Centralized template-driven transactional email dispatcher and failure tracking
 │   ├── class-email-template.php          Branded responsive HTML email layout and Markdown renderer
-│   ├── class-rate-limiter.php            Transient-based per-IP and per-account rate limiting, configurable limits, proxy-aware client IP
+│   ├── class-rate-limiter.php            Hybrid atomic per-IP and per-account rate limiting (`wp_cache_add`/`incr` + `GET_LOCK` transient fallback), configurable limits, proxy-aware client IP
 │   └── class-turnstile.php               Optional Cloudflare Turnstile adapter via Simple Cloudflare Turnstile
 ├── assets/
 │   ├── css/admin.css                     WordPress admin stylesheet (Ringkasan, Review Karya Tulis, Penulis Penalis, Pengaturan Email, Pengaturan)
@@ -606,7 +606,7 @@ activation). Removed only on opt-in destructive uninstall (`uninstall.php`).
 | `penalis_daily_quotes_v1` | Transient | Short-lived (120s) cached list of active `#KalimatHariIni` entries, filtered by `expiresAt > now` on every read |
 | `penalis_activation_notice` | Transient | Short-lived post-activation admin notice flag |
 | `penalis_dup_notice_<id>` | Transient | One-hour throttle for duplicate registration and legacy notices |
-| `penalis_rl_<md5>` | Transient | Rate-limiter bucket counters |
+| `penalis_rl_<md5>` | Cache / Transient | Rate-limiter bucket counters (`penalis_rl` object cache group in prod; `GET_LOCK`-serialized transients locally) |
 
 ---
 

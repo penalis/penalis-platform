@@ -1,4 +1,4 @@
-# AGENTS.md
+# AGENTS.md — Penalis Platform
 
 Orientation for any AI agent working on **Penalis Platform**. Read this file
 first; it explains what the product is, why it exists, how the code is
@@ -236,7 +236,7 @@ Invariants that must never be broken:
 ```text
 penalis-platform.php        Plugin header, constants, Penalis_ autoloader, activation hooks
 uninstall.php               Opt-in cleanup only
-includes/                   PHP classes (Penalis_ prefix, one concern per file) + PVC compat shims (pvc-compat.php, pvc-compat-class.php)
+includes/                   PHP classes (Penalis_ prefix, one concern per file: modular REST controllers `class-rest-*-controller.php` + `class-rest-serializers.php` behind `class-rest-api.php`, hybrid atomic `class-rate-limiter.php`, PVC compat shims `pvc-compat.php` & `pvc-compat-class.php`)
 assets/css/admin.css          Shared wp-admin stylesheet (Ringkasan, Review Karya Tulis, Penulis Penalis, Pengaturan Email, Pengaturan)
 assets/css/author-archive.css Public author archive stylesheet (.penalis-author-archive-root)
 assets/css/writer-guide.css   Public writer guide stylesheet (.penalis-guide-root)
@@ -258,7 +258,7 @@ templates/daily-quotes.php    Minimal theme wrapper for [penalis_kalimat_hari_in
 templates/writer-guide.php    Minimal theme wrapper for [penalis_panduan]
 templates/writer-guide-content.php Server-rendered writer guide body with live Penalis_Config values
 templates/author-archive.php  Server-rendered profile & works archive template (penalis-author-archive.php override)
-src/                        React SPAs & share-card module (app/, authors/, quotes/, share-card/, components/, features/, lib/, styles/)
+src/                        React SPAs & share-card module (app/, authors/, quotes/, share-card/, components/, features/ [incl. modularized editor/], lib/ [incl. modularized share-card/ behind shareCard.ts barrel], styles/)
                             styles/: tokens.css, main.css (@import index), section files (incl. share-card.css)
 build/                      Generated Vite output and manifest.json (gitignored)
 tests/                      Plain-PHP unit/workflow tests (run-tests.php) and WP stubs (wp-stubs.php)
@@ -406,7 +406,7 @@ Summary of rules that must always hold:
   `delete_post` exemption in `Penalis_Access_Control::map_meta_cap()` applies
   only when `Penalis_Article_Takedown::is_protected_post()` is false. Reviewer
   takedowns are recorded and recoverable through `Penalis → Karya Terhapus`.
-- Every public endpoint must enforce rate limits, check the `penalis_website`
+- Every public endpoint must enforce hybrid atomic rate limits (`Penalis_Rate_Limiter`: `wp_cache_add()` + `wp_cache_incr()` with external object cache / Redis; MySQL `GET_LOCK()` fixed-window transient fallback in local dev), check the `penalis_website`
   honeypot where applicable, verify Cloudflare Turnstile via `Penalis_Turnstile`
   when *Simple Cloudflare Turnstile* is active and enabled, and return generic
   messages that do not leak account existence (candidate emails on registration
@@ -472,7 +472,7 @@ When bumping the plugin version, update all four places together:
 
 ---
 
-## 8. Commands & quality gates
+## 8. Verification Gates & Release Checklist
 
 ```bash
 # Setup
@@ -483,6 +483,7 @@ npm ci
 composer lint             # PHPCS (WordPress Coding Standards)
 composer test             # php tests/run-tests.php
 composer check            # lint + test
+bash -n scripts/deploy-release.sh
 
 # Frontend gates
 npm run lint              # ESLint (--max-warnings=0)
