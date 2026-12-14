@@ -2,6 +2,7 @@
 Contributors: penalis
 Tags: writing, dashboard, editorial, publishing, community
 Requires at least: 6.0
+Tested up to: 7.2
 Requires PHP: 8.2
 Stable tag: 2.14.0
 License: GPLv2 or later

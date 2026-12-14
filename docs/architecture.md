@@ -58,6 +58,7 @@ penalis-platform/
 │   ├── class-activator.php               Role registration, dashboard page setup, legacy slug rename
 │   ├── class-deactivator.php             Transient cleanup on deactivation
 │   ├── class-roles.php                   penalis_writer role definition and promotion/demotion
+│   ├── class-config.php                  Centralized security, editorial, and URL configuration defaults & getters
 │   ├── class-policy.php                  Pure account lifecycle, validation, and challenge rules
 │   ├── class-account-status.php          Account status persistence, transitions, eligibility, session rotation & advisory lock helpers, audit log
 │   ├── class-otp.php                     Purpose-bound six-digit verification challenges
@@ -67,8 +68,10 @@ penalis-platform/
 │   ├── class-article-takedown.php        Published-article deletion guard, trash audit, reviewer report & restore helpers
 │   ├── class-revisions.php               Revision limit for drafts so autosave cannot grow the history without bound
 │   ├── class-editorial-admin.php         Penalis → Review Karya Tulis and Karya Terhapus admin screens
+│   ├── class-editorial-links.php         Shared editorial URL helpers and wp-admin/dashboard deep links
 │   ├── class-admin.php                   Penalis top-level menu, Ringkasan overview, Penulis Penalis screen, shared modal & asset helpers
 │   ├── class-settings.php                Penalis → Pengaturan centralized settings screen (7 categories)
+│   ├── class-settings-panels.php         Secondary settings tab renderers and save/reset/cache-purge handlers
 │   ├── class-analytics.php               Eight-week submission/review trend metrics for the Ringkasan screen
 │   ├── class-email-settings.php          Penalis → Pengaturan Email customizable transactional email registry & admin console
 │   ├── class-email-log.php               Capped delivery log for transactional email; never stores one-time secrets
@@ -86,6 +89,7 @@ penalis-platform/
 │   ├── class-media-usage.php             Strict media usage inspection protecting referenced attachments from writer deletion
 │   ├── class-datetime.php                Site timezone-aware date/time formatting and Indonesian month-year helpers
 │   ├── class-dashboard.php               Dashboard page, shortcode, template, shared Vite manifest/module loader & SPA mount helper
+│   ├── class-writer-guide.php            Public writer guide page (/panduan/) setup, shortcode & scoped assets
 │   ├── class-authors.php                 Public authors directory ([penalis_authors]), verified & Senator badges, and post badge integration
 │   ├── class-daily-quotes.php            #KalimatHariIni 24-hour writer quotes storage, rolling 3x/24h quota, public showcase ([penalis_kalimat_hari_ini])
 │   ├── class-daily-quotes-admin.php      Penalis → Kalimat Hari Ini wp-admin moderation console

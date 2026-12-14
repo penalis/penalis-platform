@@ -67,6 +67,9 @@ jobs:
           done
           echo "All ${#files[@]} PHP files parse under 8.2."
 
+      - name: Check deploy script syntax
+        run: bash -n scripts/deploy-release.sh
+
   # ---------------------------------------------------------------------------
   # React dashboard: lint, type check, unit tests, and a production build.
   # The final step proves the Vite manifest the plugin enqueues is usable.

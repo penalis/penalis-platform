@@ -74,12 +74,14 @@ jobs:
           HEADER_VERSION=$(sed -n 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*\([0-9.]*\).*/\1/p' penalis-platform.php | head -n1)
           CONST_VERSION=$(sed -n "s/^define( 'PENALIS_PLATFORM_VERSION', '\([0-9.]*\)' );.*/\1/p" penalis-platform.php | head -n1)
           STABLE_TAG=$(sed -n 's/^Stable tag:[[:space:]]*\([0-9.]*\).*/\1/p' readme.txt | head -n1)
+          PKG_VERSION=$(node -p "require('./package.json').version")
 
-          echo "tag=$VERSION header=$HEADER_VERSION constant=$CONST_VERSION readme=$STABLE_TAG"
+          echo "tag=$VERSION header=$HEADER_VERSION constant=$CONST_VERSION readme=$STABLE_TAG package=$PKG_VERSION"
 
           [ "$HEADER_VERSION" = "$VERSION" ] || { echo "::error::Plugin header version ($HEADER_VERSION) does not match tag ($VERSION)."; exit 1; }
           [ "$CONST_VERSION"  = "$VERSION" ] || { echo "::error::PENALIS_PLATFORM_VERSION ($CONST_VERSION) does not match tag ($VERSION)."; exit 1; }
           [ "$STABLE_TAG"     = "$VERSION" ] || { echo "::error::readme.txt Stable tag ($STABLE_TAG) does not match tag ($VERSION)."; exit 1; }
+          [ "$PKG_VERSION"    = "$VERSION" ] || { echo "::error::package.json version ($PKG_VERSION) does not match tag ($VERSION)."; exit 1; }
 
           if ! grep -q "^= ${VERSION} =" readme.txt; then
             echo "::warning::readme.txt has no changelog entry for ${VERSION}."
@@ -88,6 +90,14 @@ jobs:
       # -----------------------------------------------------------------------
       # 5. Quality gate. Nothing is packaged unless every check passes.
       # -----------------------------------------------------------------------
+      - name: PHP syntax lint and deploy script check
+        run: |
+          mapfile -t files < <(git ls-files '*.php')
+          for file in "${files[@]}"; do
+            php -l "$file" > /dev/null || exit 1
+          done
+          bash -n scripts/deploy-release.sh
+
       - name: PHP coding standards
         run: composer lint
 
@@ -144,7 +154,7 @@ jobs:
             exit 1
           fi
 
-          if unzip -Z1 "$ZIP_NAME" | grep -qE '^penalis-platform/(src|tests|docs|vendor|node_modules|\.github)/'; then
+          if unzip -Z1 "$ZIP_NAME" | grep -qE '^penalis-platform/(src|tests|scripts|docs|vendor|node_modules|\.github)/'; then
             echo "::error::Development files leaked into the ZIP."
             exit 1
           fi
@@ -200,36 +210,38 @@ jobs:
     environment:
       name: production
       url: https://penalis.com
-
+    concurrency:
+      group: penalis-platform-production
+      cancel-in-progress: false
     permissions:
       contents: read
-
     steps:
+      # -----------------------------------------------------------------------
+      # 1. Checkout deployment script from the tagged commit
+      # -----------------------------------------------------------------------
+      - name: Checkout deployment script
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # -----------------------------------------------------------------------
+      # 2. Download the verified release ZIP artifact
+      # -----------------------------------------------------------------------
       - name: Download release ZIP artifact
         uses: actions/download-artifact@v8
         with:
           name: penalis-platform-release-zip
           path: .
 
-      - name: Configure SSH client
-        env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
-        run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.ssh"
-          chmod 700 "$HOME/.ssh"
-
-          printf '%s\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
-          chmod 600 "$HOME/.ssh/id_ed25519"
-
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
-          chmod 644 "$HOME/.ssh/known_hosts"
-
+      # -----------------------------------------------------------------------
+      # 3. Upload ZIP via SCP and execute atomic deploy + health check on VPS
+      # -----------------------------------------------------------------------
       - name: Upload and atomically deploy release on VPS
         env:
           VERSION: ${{ needs.release.outputs.version }}
           ZIP_NAME: ${{ needs.release.outputs.zip_name }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
           SSH_USER: ${{ secrets.SSH_USER }}
@@ -237,121 +249,23 @@ jobs:
           POST_DEPLOY_CMD: ${{ secrets.POST_DEPLOY_CMD }}
         run: |
           set -euo pipefail
-
-          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::Invalid release version format: $VERSION"
-            exit 1
-          fi
-
           REMOTE_BASE="${REMOTE_BASE%/}"
-          if ! [[ "$REMOTE_BASE" =~ ^/[A-Za-z0-9._/-]+$ ]] || [[ "$REMOTE_BASE" == *".."* ]]; then
-            echo "::error::REMOTE_BASE secret must be a valid non-root absolute path."
+          if [[ ! "$REMOTE_BASE" =~ ^/[A-Za-z0-9._/-]+$ || "$REMOTE_BASE" == *..* || ! "$POST_DEPLOY_CMD" =~ ^/[A-Za-z0-9._/-]+$ || "$POST_DEPLOY_CMD" == *..* ]]; then
+            echo '::error::Configure valid absolute REMOTE_BASE and POST_DEPLOY_CMD paths in the production environment.'
             exit 1
           fi
-
-          if ! [[ "$POST_DEPLOY_CMD" =~ ^/[A-Za-z0-9._/-]+$ ]] || [[ "$POST_DEPLOY_CMD" == *".."* ]]; then
-            echo "::error::POST_DEPLOY_CMD secret must be a valid absolute executable path."
+          if [[ -z "$SSH_PRIVATE_KEY" || -z "$SSH_KNOWN_HOSTS" || ! "$SSH_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ || ! "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ || ! "$SSH_PORT" =~ ^[0-9]+$ ]]; then
+            echo '::error::Configure the SSH credentials, pinned host key, host, port, and user in the production environment.'
             exit 1
           fi
-
-          [ -f "$ZIP_NAME" ] || { echo "::error::Missing artifact ZIP: $ZIP_NAME"; exit 1; }
-
-          REL_BASE="${REMOTE_BASE}/releases/penalis-platform"
-          REMOTE_ZIP="${REL_BASE}/.incoming-${VERSION}.zip"
-
-          scp -o BatchMode=yes -o StrictHostKeyChecking=yes -P "$SSH_PORT" \
-            "$ZIP_NAME" "${SSH_USER}@${SSH_HOST}:${REMOTE_ZIP}"
-
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -p "$SSH_PORT" \
-            "${SSH_USER}@${SSH_HOST}" \
-            "VERSION=$(printf '%q' "$VERSION") REL_BASE=$(printf '%q' "$REL_BASE") POST_DEPLOY_CMD=$(printf '%q' "$POST_DEPLOY_CMD") bash -s" <<'REMOTE'
-          set -euo pipefail
-
-          INCOMING_ZIP="${REL_BASE}/.incoming-${VERSION}.zip"
-          STAGING_DIR="${REL_BASE}/.staging-${VERSION}"
-          RELEASE_DIR="${REL_BASE}/${VERSION}"
-          CURRENT_LINK="${REL_BASE}/current"
-          KEEP_RELEASES=5
-
-          cleanup_temp() {
-            rm -rf "$STAGING_DIR" "$INCOMING_ZIP" "${REL_BASE}/.current.next"
-          }
-          trap cleanup_temp EXIT
-
-          # 1. Extract and validate archive structure
-          rm -rf "$STAGING_DIR"
-          mkdir -p "$STAGING_DIR"
-          unzip -q "$INCOMING_ZIP" -d "$STAGING_DIR"
-
-          [ -f "${STAGING_DIR}/penalis-platform/penalis-platform.php" ] || {
-            echo "ERROR: penalis-platform.php missing in extracted archive." >&2
-            exit 1
-          }
-          [ -f "${STAGING_DIR}/penalis-platform/build/manifest.json" ] || {
-            echo "ERROR: build/manifest.json missing in extracted archive." >&2
-            exit 1
-          }
-
-          # 2. Place release with clean read permissions for the web server
-          rm -rf "$RELEASE_DIR"
-          mv "${STAGING_DIR}/penalis-platform" "$RELEASE_DIR"
-          find "$RELEASE_DIR" -type d -exec chmod 755 {} +
-          find "$RELEASE_DIR" -type f -exec chmod 644 {} +
-
-          # 3. Record previous target for automatic rollback on failure
-          PREV_TARGET=""
-          if [ -L "$CURRENT_LINK" ]; then
-            PREV_TARGET="$(readlink "$CURRENT_LINK")"
-          fi
-
-          rollback() {
-            echo "Deploy verification failed; attempting rollback..." >&2
-            if [ -n "$PREV_TARGET" ] && [ "$PREV_TARGET" != "$RELEASE_DIR" ] && [ -d "$PREV_TARGET" ]; then
-              ln -s "$PREV_TARGET" "${REL_BASE}/.current.next"
-              mv -Tf "${REL_BASE}/.current.next" "$CURRENT_LINK"
-              sudo "$POST_DEPLOY_CMD" || true
-              echo "Rolled back current symlink to previous release." >&2
-            fi
-          }
-
-          # 4. Atomic symlink swap (plugins/penalis-platform -> releases/.../current -> releases/.../<ver>)
-          ln -s "$RELEASE_DIR" "${REL_BASE}/.current.next"
-          mv -Tf "${REL_BASE}/.current.next" "$CURRENT_LINK"
-
-          # 5. Reload PHP-FPM (OPcache/realpath_cache) and flush WordPress caches
-          if ! sudo "$POST_DEPLOY_CMD"; then
-            rollback
-            exit 1
-          fi
-
-          # 6. Live HTTP smoke check (auto-rollback if site or dashboard fails)
-          HOME_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 https://penalis.com/ || echo '000')"
-          DASH_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 https://penalis.com/dashboard/ || echo '000')"
-          echo "Health check: / => ${HOME_CODE}, /dashboard/ => ${DASH_CODE}"
-
-          if [ "$HOME_CODE" != "200" ] || [ "$DASH_CODE" != "200" ]; then
-            rollback
-            exit 1
-          fi
-
-          # 7. Retain the newest releases and prune older directories safely
-          ACTIVE_NAME="$(basename "$(readlink "$CURRENT_LINK")")"
-          mapfile -t OLD_RELEASES < <(
-            find "$REL_BASE" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%T@ %f\n' \
-              | sort -rn \
-              | awk '{print $2}' \
-              | tail -n +"$((KEEP_RELEASES + 1))"
-          )
-          for dir in "${OLD_RELEASES[@]}"; do
-            if [ "$dir" != "$ACTIVE_NAME" ]; then
-              rm -rf "${REL_BASE:?}/${dir}"
-              echo "Pruned old release: ${dir}"
-            fi
-          done
-
-          echo "Deployed penalis-platform v${VERSION} successfully."
-          REMOTE
-
-      - name: Clean up SSH key
-        if: always()
-        run: rm -rf "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
+          [[ -f "$ZIP_NAME" ]]
+          ssh_dir="$(mktemp -d "$RUNNER_TEMP/penalis-platform-ssh.XXXXXX")"
+          trap 'rm -f "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir "$ssh_dir"' EXIT
+          umask 077
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          options=(-i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" -o ConnectTimeout=10)
+          archive=".incoming-${VERSION}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.zip"
+          scp "${options[@]}" -P "$SSH_PORT" "$ZIP_NAME" "${SSH_USER}@${SSH_HOST}:${REMOTE_BASE}/releases/penalis-platform/${archive}"
+          remote_command="$(printf 'bash -s -- %q %q %q %q' "$VERSION" "$REMOTE_BASE" "$POST_DEPLOY_CMD" "$archive")"
+          ssh "${options[@]}" -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" "$remote_command" < scripts/deploy-release.sh
