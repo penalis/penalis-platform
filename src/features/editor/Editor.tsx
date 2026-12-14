@@ -10,12 +10,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { ApiError, articlesApi, isAuthFailure, isStaleEditorialError, mediaApi, refreshNonce, taxonomyApi } from '../../lib/api';
 import { getBootstrap } from '../../lib/bootstrap';
 import { AUTOSAVE_RETRY_MS, autosaveDelay, hasAutosaveContent } from '../../lib/autosave';
-import {
-  editorialStateLabel as formatEditorialStateLabel,
-  formatDateTime,
-  formatNumber,
-  formatTime,
-} from '../../lib/format';
+import { editorialStateLabel as formatEditorialStateLabel, formatDateTime } from '../../lib/format';
 import { buildPreviewDocument, htmlToPlainText, trimTrailingEmptyParagraphs } from '../../lib/html';
 import { useDocumentTheme } from '../../lib/theme';
 import type {
@@ -29,18 +24,23 @@ import type {
   Term,
 } from '../../lib/types';
 import { hasErrors, isUncategorizedTerm, validateArticle, validateArticleSubmission } from '../../lib/validation';
-import { isEditableTarget, matchEditorShortcut, type EditorShortcut } from '../../lib/shortcuts';
-import { ErrorBanner, FieldError, Notice, Panel, Spinner, StatusBadge } from '../../components/ui';
+import { ErrorBanner, FieldError, Panel, Spinner } from '../../components/ui';
 import { ChunkErrorBoundary } from '../../components/ChunkErrorBoundary';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { Dialog } from '../../components/Dialog';
-import { ReviewHistoryThread } from '../../components/ReviewHistoryThread';
-import { SubmitArticleDialog } from '../../components/SubmitArticleDialog';
-import { MediaPickerDialog } from '../../components/MediaSelection';
 import { Icon } from '../../components/icons';
+import { EditorDialogs } from './EditorDialogs';
+import { EditorHeaderBanners } from './EditorHeaderBanners';
+import { EditorMetaGrid } from './EditorMetaGrid';
+import { EditorReviewSidebar } from './EditorReviewSidebar';
+import {
+  describeSaveFailure,
+  EMPTY_SNAPSHOT,
+  snapshotOf,
+  type MediaIntent,
+  type PersistOptions,
+} from './editorHelpers';
 import { editorLoader } from './editorLoader';
-import { EditorShortcutsDialog } from './EditorShortcutsDialog';
 import type { RichTextEditorHandle } from './RichTextEditor';
+import { useEditorShortcuts } from './useEditorShortcuts';
 
 /**
  * The editor pulls in TipTap and ProseMirror (~135 kB gzip). Loading it on
@@ -48,63 +48,6 @@ import type { RichTextEditorHandle } from './RichTextEditor';
  * the editor ever download it. Retrying protects against mobile network hiccups.
  */
 const RichTextEditor = lazy(editorLoader.load);
-
-/**
- * What the media picker should do with the chosen image.
- *
- * `featured` sets the post thumbnail; `insert` drops the image into the article
- * at the caret. The dialog itself is identical for both — only the confirm
- * action differs.
- */
-type MediaIntent = 'featured' | 'insert';
-
-/** The parts of the editor state that end up in the saved post. */
-type SnapshotInput = {
-  title: string;
-  content: string;
-  status: string;
-  categories: number[];
-  tags: number[];
-  featuredMedia: number;
-};
-
-/**
- * Serialise the editable state for the dirty check.
- *
- * Content is trimmed the same way `save()` trims it, so the empty trailing
- * paragraph TipTap keeps for the caret does not count as a change. Category and
- * tag order is normalised because the server does not preserve it.
- */
-function snapshotOf(state: SnapshotInput): string {
-  return JSON.stringify({
-    title: state.title.trim(),
-    content: trimTrailingEmptyParagraphs(state.content),
-    status: state.status,
-    categories: [...state.categories].sort((a, b) => a - b),
-    tags: [...state.tags].sort((a, b) => a - b),
-    featuredMedia: state.featuredMedia,
-  });
-}
-
-/** Snapshot of a blank editor, so a new article does not start out "dirty". */
-const EMPTY_SNAPSHOT = snapshotOf({
-  title: '',
-  content: '',
-  status: 'draft',
-  categories: [],
-  tags: [],
-  featuredMedia: 0,
-});
-
-/**
- * How a save should behave.
- *
- * `silent` autosaves never announce themselves: they only move the save
- * indicator. `validate` applies the same rules as the manual button; autosave
- * deliberately skips them, because a half-written paragraph is exactly the
- * work that must not be lost.
- */
-type PersistOptions = { silent: boolean; validate: boolean };
 
 export function Editor({
   articleId,
@@ -911,84 +854,15 @@ export function Editor({
   const dialogOpen =
     previewOpen || submitConfirmOpen || shortcutsOpen || leaveConfirmOpen || mediaIntent !== null;
 
-  const runShortcutRef = useRef<(shortcut: EditorShortcut) => void>(() => undefined);
-
-  useEffect(() => {
-    runShortcutRef.current = (shortcut) => {
-      if (shortcut === 'help') {
-        setShortcutsOpen(true);
-        return;
-      }
-
-      if (!canEdit || saving) {
-        return;
-      }
-
-      if (shortcut === 'save') {
-        // Mirrors the button, which is disabled while there is nothing to write.
-        if (isDirty) {
-          void saveDraft();
-        }
-        return;
-      }
-
-      // Never submit straight from the keyboard: the confirmation dialog is what
-      // explains that the article locks until an administrator decides.
-      requestSubmitConfirm();
-    };
+  useEditorShortcuts({
+    dialogOpen,
+    canEdit,
+    saving,
+    isDirty,
+    onOpenShortcuts: () => setShortcutsOpen(true),
+    onSaveDraft: () => void saveDraft(),
+    onRequestSubmitConfirm: requestSubmitConfirm,
   });
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const shortcut = matchEditorShortcut(event);
-
-      if (shortcut === null) {
-        return;
-      }
-
-      // `?` is a printable character: inside the article body or any form
-      // control it must type a question mark, not open a dialog.
-      if (shortcut === 'help' && isEditableTarget(event.target)) {
-        return;
-      }
-
-      event.preventDefault();
-
-      if (dialogOpen) {
-        return;
-      }
-
-      runShortcutRef.current(shortcut);
-    };
-
-    // Capture phase: the rich text editor handles keydown on its own element
-    // and may stop propagation, which would hide Ctrl+S from a bubbling
-    // listener. Nothing here runs for printable characters, so capturing
-    // cannot steal typing from the editor.
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [dialogOpen]);
-
-  /**
-   * Warn on tab close / reload while there are unsaved changes.
-   *
-   * `beforeunload` cannot show custom text, but the browser's generic prompt is
-   * enough to stop an accidental reload from discarding a draft.
-   */
-  useEffect(() => {
-    if (!isDirty) {
-      return;
-    }
-
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      // Older browsers require a truthy returnValue to show the prompt.
-      event.returnValue = '';
-    };
-
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [isDirty]);
 
   /*
    * A notification about requested changes deep-links here with
@@ -1034,212 +908,34 @@ export function Editor({
 
   return (
     <form className="penalis-stack" onSubmit={submit} noValidate>
-      {/*
-        The heading carries only the title and status. Actions live in their own
-        bar below it, so their position no longer depends on how long the
-        description happens to be — previously a long subtitle pushed the
-        buttons onto a second line while a short one kept them beside the title.
-      */}
-      <div className="penalis-editor-heading">
-        <button type="button" className="penalis-back-link" onClick={leave}>
-          <Icon name="arrowLeft" />
-          Kembali ke daftar karya
-        </button>
-        <div className="penalis-editor-heading__title">
-          <h2>{!id ? 'Buat Karya Tulis' : canEdit ? 'Edit Karya Tulis' : 'Detail Karya Tulis'}</h2>
-          <StatusBadge
-            status={editorialState}
-            label={editorialStateLabel || formatEditorialStateLabel(editorialState)}
-          />
-        </div>
-      </div>
-
-      {/*
-        Sticky so the primary actions stay reachable while writing a long
-        article; the save state sits on the left of the same bar.
-      */}
-      <div className="penalis-action-bar">
-        <p
-          className={saveError ? 'penalis-save-state penalis-save-state--error' : 'penalis-save-state'}
-          role="status"
-          aria-live="polite"
-        >
-          {saving ? (
-            <>
-              <span className="penalis-spinner" aria-hidden="true" />
-              Menyimpan…
-            </>
-          ) : !canEdit ? (
-            `Read-only mode (${editorialStateLabel || formatEditorialStateLabel(editorialState)})`
-          ) : saveError ? (
-            authExpired ? 'Gagal menyimpan — sesi berakhir' : 'Gagal menyimpan'
-          ) : isDirty ? (
-            'Belum disimpan'
-          ) : savedAt ? (
-            `${lastSaveKind === 'auto' ? 'Tersimpan otomatis' : 'Tersimpan'} ${formatTime(savedAt)}`
-          ) : (
-            'Belum ada perubahan'
-          )}
-        </p>
-
-        <div className="penalis-action-bar__actions">
-          {/*
-            The `?` shortcut is invisible knowledge on its own, so the same
-            dialog also opens from here. Hidden on touch screens, where the
-            shortcut cannot be used and the bar is already short of room.
-          */}
-          <button
-            type="button"
-            className="penalis-icon-button penalis-shortcuts-trigger"
-            onClick={() => setShortcutsOpen(true)}
-            aria-label="Pintasan keyboard"
-            aria-keyshortcuts="?"
-            title="Pintasan keyboard (?)"
-          >
-            <span aria-hidden="true">?</span>
-          </button>
-          <button type="button" className="penalis-button penalis-button--ghost" onClick={() => setPreviewOpen(true)}>
-            Preview
-          </button>
-          {editorialState === 'published' && link ? (
-            <a
-              className="penalis-button penalis-button--ghost"
-              href={link}
-              target="_blank"
-              rel="noreferrer noopener"
-            >
-              <Icon name="externalLink" />
-              Lihat di Situs
-            </a>
-          ) : null}
-          {canEdit ? (
-            <button
-              type="button"
-              className="penalis-button penalis-button--soft"
-              onClick={() => void saveDraft()}
-              disabled={saving || !isDirty}
-              aria-keyshortcuts="Control+S Meta+S"
-            >
-              {saving ? 'Menyimpan…' : 'Simpan Draft'}
-            </button>
-          ) : null}
-          {canEdit && (canSubmit || canResubmit) ? (
-            <button
-              type="button"
-              className="penalis-button penalis-button--primary"
-              onClick={requestSubmitConfirm}
-              disabled={saving}
-              aria-keyshortcuts="Control+Enter Meta+Enter"
-            >
-              {canResubmit ? 'Submit Ulang' : 'Submit Review'}
-            </button>
-          ) : null}
-        </div>
-      </div>
-
-      {editorialState === 'published' ? (
-        <Notice tone="info">
-          <p>
-            <strong>Karya tulis ini sudah terbit (read-only mode).</strong> Karya yang sudah terbit tidak dapat di-edit oleh
-            penulis. Jika ada perubahan atau perbaikan yang diperlukan, hubungi Senator Penalis.
-          </p>
-        </Notice>
-      ) : null}
-
-      {editorialState === 'pending_review' ? (
-        <Notice tone="info">
-          <p>
-            <strong>Sedang menunggu review Senator.</strong> Karya tulis ini sedang berada dalam antrean review
-            {reviewCycle > 0 ? ` (cycle ${reviewCycle})` : ''} dan dikunci sementara agar isi yang di-review Senator tetap
-            konsisten.
-          </p>
-        </Notice>
-      ) : null}
-
-      {editorialState === 'changes_requested' ? (
-        <Notice tone="warning">
-          <p>
-            <strong>Perlu revisi dari penulis.</strong> Senator telah me-review karya tulis ini dan memberikan catatan
-            perbaikan. Silakan perbarui karya tulismu sesuai catatan di bawah, simpan draft bila perlu, lalu klik{' '}
-            <strong>Submit Ulang</strong>.
-          </p>
-        </Notice>
-      ) : null}
-
-      {editorialState === 'rejected' ? (
-        <Notice tone="warning">
-          <p>
-            <strong>Submit karya tulis ditolak.</strong> Karya tulis ini dikunci dan tidak dapat di-submit ulang kecuali
-            dibuka kembali oleh Senator untuk revisi.
-          </p>
-        </Notice>
-      ) : null}
-
-      {staleReview ? (
-        <Notice tone="warning">
-          <div className="penalis-stale-banner">
-            <span>
-              Status review karya tulis ini telah berubah di server. Refresh data terbaru sebelum melanjutkan.
-            </span>
-            <button
-              type="button"
-              className="penalis-button penalis-button--ghost"
-              onClick={() => void (id ? load() : refreshReviewState())}
-              disabled={saving}
-            >
-              Refresh status terbaru
-            </button>
-          </div>
-        </Notice>
-      ) : null}
-
-      {/*
-        The session ended. Everything typed is still in this tab, so the banner
-        must first say that, then offer a way out that does not require a
-        reload: sign in from another tab, come back, retry the save here.
-      */}
-      {authExpired ? (
-        <Notice tone="danger">
-          <div className="penalis-session-recovery">
-            <p>
-              <strong>Sesi kamu berakhir dan perubahan terakhir belum terkirim.</strong> Naskah masih ada di
-              tab ini — jangan refresh atau tutup halaman sebelum berhasil disimpan.
-            </p>
-            <p className="penalis-fineprint">
-              Buka login di tab baru, lalu kembali ke tab ini dan klik “Coba simpan lagi”. Naskah di tab ini
-              tidak akan hilang.
-            </p>
-            <div className="penalis-row-actions">
-              <button
-                type="button"
-                className="penalis-button penalis-button--primary"
-                onClick={() => void retrySave()}
-                disabled={saving}
-              >
-                Coba simpan lagi
-              </button>
-              <a
-                className="penalis-button penalis-button--ghost"
-                href={loginUrl}
-                target="_blank"
-                rel="noreferrer noopener"
-              >
-                Login di tab baru
-              </a>
-              <button
-                type="button"
-                className="penalis-button penalis-button--ghost"
-                onClick={() => void copyDraft()}
-              >
-                Salin naskah
-              </button>
-            </div>
-          </div>
-        </Notice>
-      ) : null}
-
-      {error && !authExpired ? <ErrorBanner message={error} /> : null}
-      {notice ? <Notice tone="success">{notice}</Notice> : null}
+      <EditorHeaderBanners
+        id={id}
+        canEdit={canEdit}
+        canSubmit={canSubmit}
+        canResubmit={canResubmit}
+        editorialState={editorialState}
+        editorialStateLabel={editorialStateLabel}
+        reviewCycle={reviewCycle}
+        link={link}
+        saving={saving}
+        saveError={saveError}
+        authExpired={authExpired}
+        isDirty={isDirty}
+        savedAt={savedAt}
+        lastSaveKind={lastSaveKind}
+        staleReview={staleReview}
+        error={error}
+        notice={notice}
+        loginUrl={loginUrl}
+        onLeave={leave}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+        onOpenPreview={() => setPreviewOpen(true)}
+        onSaveDraft={() => void saveDraft()}
+        onRequestSubmitConfirm={requestSubmitConfirm}
+        onRefreshStale={() => void (id ? load() : refreshReviewState())}
+        onRetrySave={() => void retrySave()}
+        onCopyDraft={() => void copyDraft()}
+      />
 
       <div className="penalis-editor">
         <div className="penalis-editor__main">
@@ -1322,313 +1018,76 @@ export function Editor({
             <FieldError errors={errors} name="content" />
           </div>
 
-          <div className="penalis-editor__meta-grid">
-            <Panel title="Thumbnail">
-              {featuredMedia > 0 ? (
-                <div className="penalis-featured">
-                  {featuredPreview ? <img src={featuredPreview} alt="" /> : null}
-                </div>
-              ) : (
-                <p className="penalis-muted">Belum ada thumbnail yang dipilih.</p>
-              )}
-
-              {canEdit ? (
-                <div className="penalis-featured-actions">
-                  <button
-                    type="button"
-                    className="penalis-compact-action"
-                    aria-describedby={errors.featuredMedia ? 'featuredMedia-error' : undefined}
-                    onClick={() => setMediaIntent('featured')}
-                  >
-                    {featuredMedia > 0 ? 'Ganti thumbnail' : 'Pilih thumbnail'}
-                  </button>
-                  {featuredMedia > 0 ? (
-                    <button
-                      type="button"
-                      className="penalis-compact-action"
-                      onClick={() => {
-                        setFeaturedMedia(0);
-                        setFeaturedPreview('');
-                      }}
-                    >
-                      Hapus thumbnail
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-              <FieldError errors={errors} name="featuredMedia" />
-            </Panel>
-
-            <Panel title="Kategori Karya Tulis">
-              {categories.length === 0 ? (
-                <p className="penalis-muted">Belum ada kategori.</p>
-              ) : (
-                <div
-                  className="penalis-checklist"
-                  aria-describedby={errors.categories ? 'categories-error' : undefined}
-                >
-                  {categories.map((category) => (
-                    <label key={category.id} className="penalis-checkbox">
-                      <input
-                        type="checkbox"
-                        checked={selectedCategories.includes(category.id)}
-                        disabled={!canEdit}
-                        onChange={(event) => {
-                          clearFieldError('categories');
-                          setSelectedCategories((current) =>
-                            event.target.checked
-                              ? [...current, category.id]
-                              : current.filter((item) => item !== category.id),
-                          );
-                        }}
-                      />
-                      <span>{category.name}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-              <FieldError errors={errors} name="categories" />
-            </Panel>
-
-            <Panel title="Tag Karya Tulis" className="penalis-editor__meta-wide">
-              <div className="penalis-tag-list">
-                {selectedTags.map((term) => (
-                  <span key={term.id} className="penalis-chip">
-                    {term.name}
-                    {canEdit ? (
-                      <button
-                        type="button"
-                        aria-label={`Hapus ${term.name}`}
-                        onClick={() => setSelectedTags((current) => current.filter((item) => item.id !== term.id))}
-                      >
-                        x
-                      </button>
-                    ) : null}
-                  </span>
-                ))}
-              </div>
-
-              {canEdit ? (
-                <>
-                  <label className="penalis-field">
-                    <span>Tambahkan tag</span>
-                    <input
-                      type="text"
-                      value={tagSearch}
-                      aria-invalid={Boolean(errors.tags)}
-                      aria-describedby={errors.tags ? 'tags-error' : undefined}
-                      onChange={(event) => setTagSearch(event.target.value)}
-                      placeholder="Cari atau buat tag"
-                    />
-                  </label>
-
-                  {tagSuggestions.length > 0 ? (
-                    <ul className="penalis-suggestions">
-                      {tagSuggestions.map((term) => (
-                        <li key={term.id}>
-                          <button type="button" onClick={() => addTag(term)}>
-                            {term.name}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-
-                  {tagSearch.trim().length >= 2 ? (
-                    <button type="button" className="penalis-button penalis-button--ghost" onClick={() => void createTag()}>
-                      Buat “{tagSearch.trim()}”
-                    </button>
-                  ) : null}
-                </>
-              ) : selectedTags.length === 0 ? (
-                <p className="penalis-muted">Belum ada tag yang dipilih.</p>
-              ) : null}
-              <FieldError errors={errors} name="tags" />
-            </Panel>
-          </div>
+          <EditorMetaGrid
+            canEdit={canEdit}
+            errors={errors}
+            featuredMedia={featuredMedia}
+            featuredPreview={featuredPreview}
+            categories={categories}
+            selectedCategories={selectedCategories}
+            selectedTags={selectedTags}
+            tagSearch={tagSearch}
+            tagSuggestions={tagSuggestions}
+            onRequestFeaturedMedia={() => setMediaIntent('featured')}
+            onClearFeaturedMedia={() => {
+              setFeaturedMedia(0);
+              setFeaturedPreview('');
+            }}
+            onToggleCategory={(categoryId, checked) => {
+              clearFieldError('categories');
+              setSelectedCategories((current) =>
+                checked
+                  ? [...current, categoryId]
+                  : current.filter((item) => item !== categoryId),
+              );
+            }}
+            onRemoveTag={(termId) => setSelectedTags((current) => current.filter((item) => item.id !== termId))}
+            onTagSearchChange={setTagSearch}
+            onAddTag={addTag}
+            onCreateTag={() => void createTag()}
+          />
         </div>
 
-        <aside className="penalis-editor__side">
-          <Panel
-            title="Status Review"
-            label="Status dan riwayat review"
-            aside={
-              <StatusBadge
-                status={editorialState}
-                label={editorialStateLabel || formatEditorialStateLabel(editorialState)}
-              />
-            }
-          >
-            <dl className="penalis-editorial-meta">
-              <div>
-                <dt>Review cycle</dt>
-                <dd>{reviewCycle > 0 ? `Cycle ${reviewCycle}` : 'Belum submit'}</dd>
-              </div>
-              {editorialState === 'published' ? (
-                <>
-                  <div>
-                    <dt>Views</dt>
-                    <dd>{formatNumber(views)}</dd>
-                  </div>
-                  <div>
-                    <dt>Likes</dt>
-                    <dd>{formatNumber(likes)}</dd>
-                  </div>
-                </>
-              ) : null}
-              {submittedAt ? (
-                <div>
-                  <dt>Last submitted</dt>
-                  <dd>{formatDateTime(submittedAt)}</dd>
-                </div>
-              ) : null}
-              {reviewedAt ? (
-                <div>
-                  <dt>Last reviewed</dt>
-                  <dd>{formatDateTime(reviewedAt)}</dd>
-                </div>
-              ) : null}
-            </dl>
-
-            {id ? (
-              <button
-                type="button"
-                className="penalis-button penalis-button--ghost"
-                onClick={() => void refreshReviewState()}
-                disabled={saving}
-              >
-                Refresh status
-              </button>
-            ) : null}
-
-            {id ? (
-              <div className="penalis-editorial-history">
-                <div className="penalis-editorial-history__head">
-                  <h4>Riwayat Review</h4>
-                  {reviewHistory.length > 0 ? (
-                    <span className="penalis-editorial-history__count">
-                      {reviewHistory.length} aktivitas
-                    </span>
-                  ) : null}
-                </div>
-                <ReviewHistoryThread entries={reviewHistory} />
-              </div>
-            ) : null}
-          </Panel>
-        </aside>
+        <EditorReviewSidebar
+          id={id}
+          editorialState={editorialState}
+          editorialStateLabel={editorialStateLabel}
+          reviewCycle={reviewCycle}
+          views={views}
+          likes={likes}
+          submittedAt={submittedAt}
+          reviewedAt={reviewedAt}
+          reviewHistory={reviewHistory}
+          saving={saving}
+          onRefreshReviewState={() => void refreshReviewState()}
+        />
       </div>
 
-      {mediaIntent ? (
-        <MediaPickerDialog
-          label="Pustaka media"
-          title="Pustaka media"
-          description={
-            mediaIntent === 'featured'
-              ? 'Pilih gambar untuk dijadikan thumbnail karya tulis ini.'
-              : 'Pilih gambar untuk disisipkan ke dalam karya tulis.'
-          }
-          editMetadata={mediaIntent === 'insert'}
-          onConfirm={confirmMediaSelection}
-          onClose={closeMedia}
-        />
-      ) : null}
-
-      {previewOpen ? (
-        <Dialog label="Preview karya tulis" onClose={closePreview}>
-          <div className="penalis-modal__content penalis-modal__content--wide">
-            <div className="penalis-modal__header">
-              <h3>Preview</h3>
-              <div className="penalis-row-actions">
-                {editorialState === 'published' && link ? (
-                  <a
-                    className="penalis-button penalis-button--ghost"
-                    href={link}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                  >
-                    Lihat Karya Terbit
-                  </a>
-                ) : null}
-                <button
-                  type="button"
-                  className="penalis-button penalis-button--ghost"
-                  onClick={closePreview}
-                >
-                  Tutup
-                </button>
-              </div>
-            </div>
-            <iframe
-              title="Preview karya tulis"
-              className="penalis-preview-frame"
-              sandbox=""
-              srcDoc={previewDocument}
-            />
-          </div>
-        </Dialog>
-      ) : null}
-
-      {submitConfirmOpen ? (
-        <SubmitArticleDialog
-          mode={canResubmit ? 'resubmit' : 'submit'}
-          articleTitle={title}
-          busy={saving}
-          onConfirm={(writerNote) => void submitForReview(writerNote)}
-          onCancel={closeSubmitConfirm}
-        />
-      ) : null}
-
-      {leaveConfirmOpen ? (
-        <ConfirmDialog
-          title="Tinggalkan halaman ini?"
-          description={
-            <>
-              <p>
-                Ada perubahan yang belum disimpan pada karya tulis{' '}
-                <strong>{title.trim() || 'Tanpa judul'}</strong>.
-              </p>
-              <p className="penalis-muted">
-                Kalau kamu keluar sekarang, semua perubahan sejak penyimpanan terakhir akan hilang.
-              </p>
-            </>
-          }
-          confirmLabel="Tinggalkan"
-          cancelLabel="Tetap di sini"
-          tone="danger"
-          onConfirm={confirmLeave}
-          onCancel={closeLeaveConfirm}
-        />
-      ) : null}
-
-      {shortcutsOpen ? <EditorShortcutsDialog onClose={closeShortcuts} /> : null}
+      <EditorDialogs
+        mediaIntent={mediaIntent}
+        previewOpen={previewOpen}
+        previewDocument={previewDocument}
+        editorialState={editorialState}
+        link={link}
+        submitConfirmOpen={submitConfirmOpen}
+        canResubmit={canResubmit}
+        title={title}
+        saving={saving}
+        leaveConfirmOpen={leaveConfirmOpen}
+        shortcutsOpen={shortcutsOpen}
+        onConfirmMediaSelection={confirmMediaSelection}
+        onCloseMedia={closeMedia}
+        onClosePreview={closePreview}
+        onSubmitForReview={(writerNote) => void submitForReview(writerNote)}
+        onCloseSubmitConfirm={closeSubmitConfirm}
+        onConfirmLeave={confirmLeave}
+        onCloseLeaveConfirm={closeLeaveConfirm}
+        onCloseShortcuts={closeShortcuts}
+      />
 
       {id ? (
         <p className="penalis-fineprint">ID Karya Tulis: <strong>{id}</strong></p>
       ) : null}
     </form>
   );
-}
-
-/**
- * Replace a raw WordPress message with one the writer can act on.
- *
- * Core's wording for a denied write — "Sorry, you are not allowed to create
- * posts as this user." — reads like a ban and is in English inside an
- * Indonesian screen. It surfaces when an account loses write access while the
- * editor is open (an administrator suspends it mid-sentence), where the honest
- * answer is "this account cannot save right now", not a generic refusal.
- *
- * Authentication failures never reach here: they are answered by the recovery
- * banner instead.
- */
-function describeSaveFailure(caught: unknown, fallback: string): string {
-  if (!(caught instanceof ApiError)) {
-    return fallback;
-  }
-
-  if (caught.code === 'rest_cannot_create') {
-    return 'Akun kamu sedang tidak diizinkan menyimpan karya tulis. Hubungi Senator Penalis jika ini keliru.';
-  }
-
-  return caught.message;
 }

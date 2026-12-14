@@ -137,8 +137,8 @@ penalis-platform/
 │   ├── quotes/                           Separate public React entry point for [penalis_kalimat_hari_ini] showcase (quotes.css)
 │   ├── share-card/                       Lightweight vanilla-TS share-card modal entry (author-archive.ts) for author archives and single posts
 │   ├── components/                       Shared UI primitives (ui.tsx), RoleChip, Dialog, ConfirmDialog, ShareCardModal, MediaSelection/MediaPickerDialog, OtpForm, PasswordInput, PasswordMatchHint, PasswordPairFields, PasswordStrengthMeter, Toast, Toggle, TurnstileWidget
-│   ├── features/                         Feature views: auth, overview, articles, editor, media, profile, settings, review, notifications, quotes
-│   ├── lib/                              Typed API client, validation, shareCard (Canvas 2D generator), dailyQuote helpers, OTP challenge helpers, deeplinks, HTML/profile/crop helpers, permissions.ts (role model + view access table), navigation.ts (role-specific nav groups)
+│   ├── features/                         Feature views: auth, overview, articles, editor (`Editor.tsx`, `editorHelpers.ts`, `useEditorShortcuts.ts`, `EditorHeaderBanners.tsx`, `EditorMetaGrid.tsx`, `EditorReviewSidebar.tsx`, `EditorDialogs.tsx`, `EditorShortcutsDialog.tsx`, `RichTextEditor.tsx`, `editorLoader.ts`), media, profile, settings, review, notifications, quotes
+│   ├── lib/                              Typed API client, validation, shareCard (barrel) & share-card/ (modular Canvas 2D generator: types, text, canvas, renderQuote, renderProfile, renderArticle, export), dailyQuote helpers, OTP challenge helpers, deeplinks, HTML/profile/crop helpers, permissions.ts (role model + view access table), navigation.ts (role-specific nav groups)
 │   └── styles/                           Dashboard CSS: tokens.css, main.css (@import index), section files (incl. share-card.css)
 ├── build/                                Generated production Vite bundle and manifest (gitignored)
 ├── tests/
