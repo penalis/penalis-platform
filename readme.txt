@@ -4,7 +4,7 @@ Tags: writing, dashboard, editorial, publishing, community
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 2.14.0
+Stable tag: 2.15.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,11 @@ by MIME type and by inspecting the image header (`getimagesize()`), so SVG and
 renamed executable files are rejected.
 
 == Changelog ==
+
+= 2.15.0 =
+* Security: Enforce least-privilege writer capabilities and upgrade rate limiting to an atomic hybrid limiter (persistent object cache with MySQL GET_LOCK fallback).
+* Architecture: Split REST API into a router facade and domain controllers, modularize Editor and ShareCard frontend components, split PHP tests into domain suites, and delegate open event announcements to Penalis Event.
+* Maintenance: Update WordPress 7.2 compatibility headers, migrate production deployment to scripts/deploy-release.sh, and align documentation.
 
 = 2.14.0 =
 * Allow WordPress authors to use wp-admin and publish their own posts. Redirect authors without curation access from the Penalis dashboard to wp-admin. The Penalis curation console remains restricted to administrators and editors.
