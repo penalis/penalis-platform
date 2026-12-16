@@ -905,6 +905,46 @@
 	color: #646970;
 }
 
+.penalis-review .penalis-review__list-author-name {
+	display: block;
+}
+
+.penalis-review .penalis-review__list-author-ig {
+	display: block;
+	margin-top: 3px;
+	font-size: 12px;
+	line-height: 1.4;
+}
+
+.penalis-review .penalis-review__instagram-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	color: #2271b1;
+	font-weight: 500;
+	text-decoration: none;
+	word-break: break-all;
+}
+
+.penalis-review .penalis-review__instagram-link:hover,
+.penalis-review .penalis-review__instagram-link:focus-visible {
+	color: #135e96;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.penalis-review .penalis-review__instagram-icon {
+	width: 14px;
+	height: 14px;
+	flex: 0 0 14px;
+}
+
+.penalis-review .penalis-review__instagram-link--compact .penalis-review__instagram-icon {
+	width: 13px;
+	height: 13px;
+	flex-basis: 13px;
+}
+
 .penalis-review .penalis-review__terms {
 	display: inline-flex;
 	flex-wrap: wrap;

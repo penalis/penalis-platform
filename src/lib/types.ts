@@ -316,6 +316,8 @@ export interface ReviewQueueItem {
   excerpt: string;
   authorName: string;
   authorLogin: string;
+  authorInstagram?: string;
+  authorInstagramUrl?: string;
   /** GMT `Y-m-d H:i:s`, empty when the article has never been submitted. */
   submittedAt: string;
   reviewCycle: number;
@@ -353,6 +355,8 @@ export interface Article {
   authorName?: string;
   authorLogin?: string;
   authorUrl?: string;
+  authorInstagram?: string;
+  authorInstagramUrl?: string;
   status: string;
   editorialState: EditorialState;
   editorialStateLabel: string;

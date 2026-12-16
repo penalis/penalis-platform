@@ -890,6 +890,8 @@ penalis_same( 900, $penalis_queue_data['items'][0]['id'], 'The queue row carries
 penalis_same( 'Puisi Senja', $penalis_queue_data['items'][0]['title'], 'The queue row carries the title.' );
 penalis_same( 'User 10', $penalis_queue_data['items'][0]['authorName'], 'The queue row carries the author name.' );
 penalis_same( 'user10', $penalis_queue_data['items'][0]['authorLogin'], 'The queue row carries the author login.' );
+penalis_same( '', $penalis_queue_data['items'][0]['authorInstagram'], 'The queue row returns an empty Instagram handle when unset.' );
+penalis_same( '', $penalis_queue_data['items'][0]['authorInstagramUrl'], 'The queue row returns an empty Instagram URL when unset.' );
 penalis_same( 1, $penalis_queue_data['items'][0]['reviewCycle'], 'The queue row carries the review cycle.' );
 penalis_same( Penalis_Editorial_Policy::STATE_PENDING_REVIEW, $penalis_queue_data['items'][0]['editorialState'], 'The queue row carries the editorial state.' );
 penalis_assert( '' !== $penalis_queue_data['items'][0]['submittedAt'], 'The queue row carries the submission time.' );
@@ -903,10 +905,45 @@ penalis_same( '<p>Bait pertama puisi senja.</p><p>Bait kedua.</p>', $penalis_rea
 penalis_same( 'User 10', $penalis_reader_data['authorName'], 'The article detail includes the author display name.' );
 penalis_same( 'user10', $penalis_reader_data['authorLogin'], 'The article detail includes the author login.' );
 penalis_same( 'https://example.com/author/user10/', $penalis_reader_data['authorUrl'], 'The article detail includes the public author archive URL.' );
+penalis_same( '', $penalis_reader_data['authorInstagram'], 'The article detail omits the Instagram handle when unset.' );
+penalis_same( '', $penalis_reader_data['authorInstagramUrl'], 'The article detail omits the Instagram URL when unset.' );
 penalis_assert( array_key_exists( 'thumbnail', $penalis_reader_data ), 'The article detail includes the thumbnail field.' );
 penalis_assert( is_array( $penalis_reader_data['categories'] ), 'The article detail includes categories.' );
 penalis_assert( is_array( $penalis_reader_data['tags'] ), 'The article detail includes tags.' );
 penalis_assert( is_array( $penalis_reader_data['reviewHistory'] ), 'The article detail includes review history.' );
+
+// Instagram URL helper and reviewer-only exposure in queue and article reader payloads.
+penalis_same( 'https://www.instagram.com/penulis.senja/', Penalis_Account_Status::instagram_url( 'penulis.senja' ), 'instagram_url() builds the public profile URL from a bare handle.' );
+penalis_same( 'https://www.instagram.com/penulis.senja/', Penalis_Account_Status::instagram_url( '@penulis.senja' ), 'instagram_url() strips a leading @ sign.' );
+penalis_same( 'https://www.instagram.com/penulis.senja/', Penalis_Account_Status::instagram_url( 'https://instagram.com/penulis.senja/?igsh=1' ), 'instagram_url() normalizes a full Instagram URL.' );
+penalis_same( '', Penalis_Account_Status::instagram_url( '   ' ), 'instagram_url() returns empty string when blank.' );
+
+Penalis_Account_Status::set_instagram( 10, '@penulis.senja' );
+
+$penalis_ig_queue      = Penalis_Rest_Api::list_review_queue(
+	new WP_REST_Request( 'GET', '/penalis/v1/review/queue', array( 'page' => 1, 'per_page' => 10 ) )
+);
+$penalis_ig_queue_data = $penalis_ig_queue->get_data();
+penalis_same( 'penulis.senja', $penalis_ig_queue_data['items'][0]['authorInstagram'], 'The review queue exposes the normalized Instagram handle to reviewers.' );
+penalis_same( 'https://www.instagram.com/penulis.senja/', $penalis_ig_queue_data['items'][0]['authorInstagramUrl'], 'The review queue exposes the clickable Instagram profile URL to reviewers.' );
+
+$penalis_ig_reader      = Penalis_Rest_Api::get_article(
+	new WP_REST_Request( 'GET', '/penalis/v1/articles/900', array( 'id' => 900 ) )
+);
+$penalis_ig_reader_data = $penalis_ig_reader->get_data();
+penalis_same( 'penulis.senja', $penalis_ig_reader_data['authorInstagram'], 'The article detail exposes the normalized Instagram handle to reviewers.' );
+penalis_same( 'https://www.instagram.com/penulis.senja/', $penalis_ig_reader_data['authorInstagramUrl'], 'The article detail exposes the clickable Instagram profile URL to reviewers.' );
+
+$GLOBALS['penalis_test_current_user'] = 10;
+$penalis_owner_reader                 = Penalis_Rest_Api::get_article(
+	new WP_REST_Request( 'GET', '/penalis/v1/articles/900', array( 'id' => 900 ) )
+);
+$penalis_owner_reader_data            = $penalis_owner_reader->get_data();
+penalis_same( '', $penalis_owner_reader_data['authorInstagram'], 'The article detail withholds reviewer Instagram metadata from non-reviewer owners.' );
+penalis_same( '', $penalis_owner_reader_data['authorInstagramUrl'], 'The article detail withholds reviewer Instagram URL from non-reviewer owners.' );
+
+Penalis_Account_Status::set_instagram( 10, '' );
+$GLOBALS['penalis_test_current_user'] = 20;
 
 $penalis_decision      = Penalis_Rest_Api::decide_article(
 	new WP_REST_Request(

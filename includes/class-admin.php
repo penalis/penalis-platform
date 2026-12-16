@@ -1134,7 +1134,7 @@ final class Penalis_Admin {
 									<?php if ( '' !== $instagram ) : ?>
 										<a
 											class="penalis-writer__instagram"
-											href="<?php echo esc_url( 'https://www.instagram.com/' . rawurlencode( $instagram ) . '/' ); ?>"
+											href="<?php echo esc_url( Penalis_Account_Status::instagram_url( $instagram ) ); ?>"
 											target="_blank"
 											rel="noopener noreferrer"
 										>

@@ -73,7 +73,7 @@ register -> verify email -> active writer -> write draft in /dashboard/ -> submi
   no administrator account approval is required.
 - Registration and `/dashboard/?view=profile` include an optional **Username
   Instagram** field (`_penalis_instagram`, normalized bare handle) for internal
-  administrator visibility in `wp-admin`.
+  Senator visibility in `wp-admin` and Dashboard Senator review screens.
 - Administrators manage writer accounts (including suspending/reactivating and
   viewing Instagram handles) under **Penalis → Penulis Penalis** and review
   submitted articles under **Penalis → Review Karya Tulis** (with a unified

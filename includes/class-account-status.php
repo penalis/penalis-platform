@@ -112,6 +112,22 @@ final class Penalis_Account_Status {
 	}
 
 	/**
+	 * Build the public Instagram profile URL for a raw or normalized handle.
+	 *
+	 * @param string $instagram Raw or normalized Instagram value.
+	 * @return string Public profile URL, or empty string when absent.
+	 */
+	public static function instagram_url( $instagram ) {
+		$handle = Penalis_Policy::normalize_instagram( (string) $instagram );
+
+		if ( '' === $handle ) {
+			return '';
+		}
+
+		return 'https://www.instagram.com/' . rawurlencode( $handle ) . '/';
+	}
+
+	/**
 	 * Whether a user account is marked as a Senator Penalis.
 	 *
 	 * @param int $user_id User ID.

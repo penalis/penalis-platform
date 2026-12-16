@@ -309,10 +309,11 @@ final class Penalis_Editorial_Admin {
 				<?php else : ?>
 					<?php foreach ( $query->posts as $post ) : ?>
 						<?php
-						$author     = get_userdata( (int) $post->post_author );
-						$post_state = Penalis_Editorial_Workflow::get_state( $post );
-						$post_cycle = Penalis_Editorial_Workflow::get_review_cycle( $post );
-						$detail_url = self::detail_url( (int) $post->ID, self::return_args( $state, $filters ) );
+						$author           = get_userdata( (int) $post->post_author );
+						$author_instagram = $author ? Penalis_Account_Status::get_instagram( (int) $author->ID ) : '';
+						$post_state       = Penalis_Editorial_Workflow::get_state( $post );
+						$post_cycle       = Penalis_Editorial_Workflow::get_review_cycle( $post );
+						$detail_url       = self::detail_url( (int) $post->ID, self::return_args( $state, $filters ) );
 						?>
 						<tr>
 							<td>
@@ -326,7 +327,14 @@ final class Penalis_Editorial_Admin {
 								<?php endif; ?>
 							</td>
 							<td>
-								<?php echo esc_html( $author ? $author->display_name : 'Penulis tidak ditemukan' ); ?>
+								<span class="penalis-review__list-author-name">
+									<?php echo esc_html( $author ? $author->display_name : 'Penulis tidak ditemukan' ); ?>
+								</span>
+								<?php if ( '' !== $author_instagram ) : ?>
+									<span class="penalis-review__list-author-ig">
+										<?php self::render_instagram_link( $author_instagram, 'penalis-review__instagram-link--compact' ); ?>
+									</span>
+								<?php endif; ?>
 							</td>
 							<td>
 								<span class="penalis-review__state penalis-review__state--<?php echo esc_attr( $post_state ); ?>">
@@ -378,23 +386,24 @@ final class Penalis_Editorial_Admin {
 			return;
 		}
 
-		$state        = Penalis_Editorial_Workflow::get_state( $post );
-		$raw_cycle    = Penalis_Editorial_Workflow::get_review_cycle( $post );
-		$cycle        = max( 1, $raw_cycle );
-		$feedback     = Penalis_Editorial_Workflow::get_feedback( $post );
-		$writer_note  = Penalis_Editorial_Workflow::get_writer_note( $post );
-		$history      = Penalis_Editorial_Workflow::get_history( $post );
-		$author       = get_userdata( (int) $post->post_author );
-		$submitted    = Penalis_Editorial_Workflow::get_submitted_at( $post );
-		$actions      = self::actions_for_state( $state );
-		$thumb_url    = (string) get_the_post_thumbnail_url( $post, 'large' );
-		$categories   = wp_get_post_terms( $post->ID, array( 'category' ) );
-		$tags         = wp_get_post_terms( $post->ID, array( 'post_tag' ) );
-		$plain_text   = trim( wp_strip_all_tags( (string) $post->post_content ) );
-		$word_count   = '' === $plain_text ? 0 : count( (array) preg_split( '/\s+/u', $plain_text ) );
-		$return_state = isset( $_GET['state'] ) ? sanitize_key( wp_unslash( $_GET['state'] ) ) : Penalis_Editorial_Policy::STATE_PENDING_REVIEW; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$return_args  = self::return_args( $return_state, self::parse_list_filters( null, $return_state ) );
-		$back_url     = self::list_url( $return_state, $return_args );
+		$state            = Penalis_Editorial_Workflow::get_state( $post );
+		$raw_cycle        = Penalis_Editorial_Workflow::get_review_cycle( $post );
+		$cycle            = max( 1, $raw_cycle );
+		$feedback         = Penalis_Editorial_Workflow::get_feedback( $post );
+		$writer_note      = Penalis_Editorial_Workflow::get_writer_note( $post );
+		$history          = Penalis_Editorial_Workflow::get_history( $post );
+		$author           = get_userdata( (int) $post->post_author );
+		$author_instagram = $author ? Penalis_Account_Status::get_instagram( (int) $author->ID ) : '';
+		$submitted        = Penalis_Editorial_Workflow::get_submitted_at( $post );
+		$actions          = self::actions_for_state( $state );
+		$thumb_url        = (string) get_the_post_thumbnail_url( $post, 'large' );
+		$categories       = wp_get_post_terms( $post->ID, array( 'category' ) );
+		$tags             = wp_get_post_terms( $post->ID, array( 'post_tag' ) );
+		$plain_text       = trim( wp_strip_all_tags( (string) $post->post_content ) );
+		$word_count       = '' === $plain_text ? 0 : count( (array) preg_split( '/\s+/u', $plain_text ) );
+		$return_state     = isset( $_GET['state'] ) ? sanitize_key( wp_unslash( $_GET['state'] ) ) : Penalis_Editorial_Policy::STATE_PENDING_REVIEW; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$return_args      = self::return_args( $return_state, self::parse_list_filters( null, $return_state ) );
+		$back_url         = self::list_url( $return_state, $return_args );
 		?>
 		<div class="wrap penalis-review">
 			<h1 class="wp-heading-inline">Review Karya Tulis</h1>
@@ -467,6 +476,10 @@ final class Penalis_Editorial_Admin {
 							<span class="penalis-review__author-login">(<?php echo esc_html( $author->user_login ); ?>)</span>
 						<?php endif; ?>
 					</span>
+
+					<?php if ( '' !== $author_instagram ) : ?>
+						<?php self::render_instagram_link( $author_instagram ); ?>
+					<?php endif; ?>
 
 					<?php if ( ( Penalis_Editorial_Policy::STATE_PUBLISHED === $state || 'publish' === $post->post_status ) && '' !== (string) $post->post_date && 0 !== strpos( (string) $post->post_date, '0000-00-00' ) ) : ?>
 						<span><?php echo esc_html( 'Diterbitkan: ' . Penalis_Datetime::format_local( $post->post_date, 'j M Y H:i' ) ); ?></span>
@@ -1487,5 +1500,54 @@ final class Penalis_Editorial_Admin {
 	 */
 	private static function count_state( $state ) {
 		return Penalis_Editorial_Workflow::count_matching_posts( self::query_args( $state, 1, 1 ) );
+	}
+
+	/**
+	 * Render a clickable Instagram profile link with an inline icon when present.
+	 *
+	 * @param string $instagram   Normalized or raw Instagram handle.
+	 * @param string $extra_class Optional modifier CSS class.
+	 * @return void
+	 */
+	private static function render_instagram_link( $instagram, $extra_class = '' ) {
+		$handle = Penalis_Policy::normalize_instagram( (string) $instagram );
+		$url    = Penalis_Account_Status::instagram_url( $handle );
+
+		if ( '' === $handle || '' === $url ) {
+			return;
+		}
+
+		$classes = 'penalis-review__instagram-link';
+		if ( '' !== trim( (string) $extra_class ) ) {
+			$classes .= ' ' . trim( (string) $extra_class );
+		}
+		?>
+		<a
+			class="<?php echo esc_attr( $classes ); ?>"
+			href="<?php echo esc_url( $url ); ?>"
+			target="_blank"
+			rel="noopener noreferrer"
+			aria-label="<?php echo esc_attr( sprintf( 'Buka profil Instagram @%s di tab baru', $handle ) ); ?>"
+		>
+			<svg
+				class="penalis-review__instagram-icon"
+				width="14"
+				height="14"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+				focusable="false"
+			>
+				<rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+				<path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+				<line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+			</svg>
+			<span>@<?php echo esc_html( $handle ); ?></span>
+		</a>
+		<?php
 	}
 }

@@ -39,6 +39,28 @@ import {
 } from '../../components/ui';
 import { canSubmitDecision, decisionOption } from './decision';
 
+function renderInstagramLink(handle?: string, url?: string) {
+  if (!handle || !url) {
+    return null;
+  }
+
+  return (
+    <>
+      <span aria-hidden="true"> · </span>
+      <a
+        className="penalis-review__instagram-link"
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Buka profil Instagram @${handle} di tab baru`}
+      >
+        <Icon name="instagram" />
+        <span>@{handle}</span>
+      </a>
+    </>
+  );
+}
+
 export function ReviewQueue({
   readingId,
   onOpenReader,
@@ -380,6 +402,8 @@ export function ReviewQueue({
       (activeState ? editorialStateLabel(activeState) : '');
     const activeAuthorName = articleDetail?.authorName ?? readingItem?.authorName;
     const activeAuthorLogin = articleDetail?.authorLogin ?? readingItem?.authorLogin;
+    const activeAuthorInstagram = articleDetail?.authorInstagram ?? readingItem?.authorInstagram ?? '';
+    const activeAuthorInstagramUrl = articleDetail?.authorInstagramUrl ?? readingItem?.authorInstagramUrl ?? '';
     const authorLabel = activeAuthorName || activeAuthorLogin || 'Penulis tidak diketahui';
     /*
      * `??`, not `||`: cycle 0 is a real value — a first submission that has
@@ -407,6 +431,8 @@ export function ReviewQueue({
       excerpt: articleDetail?.excerpt ?? readingItem?.excerpt ?? '',
       authorName: activeAuthorName ?? '',
       authorLogin: activeAuthorLogin ?? '',
+      authorInstagram: activeAuthorInstagram,
+      authorInstagramUrl: activeAuthorInstagramUrl,
       submittedAt: activeSubmittedAt ?? '',
       reviewCycle: activeCycle,
       editorialState: activeState || 'pending_review',
@@ -438,30 +464,35 @@ export function ReviewQueue({
                 ) : null}
               </div>
 
-              <p className="penalis-review__meta">
-                Oleh{' '}
-                {articleDetail?.authorUrl ? (
-                  <a
-                    className="penalis-review__author-link"
-                    href={articleDetail.authorUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {authorLabel}
-                  </a>
-                ) : (
-                  <strong>{authorLabel}</strong>
-                )}
-                {activeAuthorName && activeAuthorLogin && activeAuthorName !== activeAuthorLogin
-                  ? ` (@${activeAuthorLogin})`
-                  : ''}
-                <span aria-hidden="true"> · </span>
-                Cycle {activeCycle}
-                <span aria-hidden="true"> · </span>
-                {activeSubmittedAt
-                  ? `Dikirim ${formatDateTime(activeSubmittedAt)}`
-                  : 'Waktu submit tidak tercatat'}
-              </p>
+              <div className="penalis-review__reader-meta">
+                <p className="penalis-review__meta">
+                  Oleh{' '}
+                  {articleDetail?.authorUrl ? (
+                    <a
+                      className="penalis-review__author-link"
+                      href={articleDetail.authorUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {authorLabel}
+                    </a>
+                  ) : (
+                    <strong>{authorLabel}</strong>
+                  )}
+                  {activeAuthorName && activeAuthorLogin && activeAuthorName !== activeAuthorLogin
+                    ? ` (@${activeAuthorLogin})`
+                    : ''}
+                  {renderInstagramLink(activeAuthorInstagram, activeAuthorInstagramUrl)}
+                </p>
+
+                <p className="penalis-review__meta">
+                  Cycle {activeCycle}
+                  <span aria-hidden="true"> · </span>
+                  {activeSubmittedAt
+                    ? `Dikirim ${formatDateTime(activeSubmittedAt)}`
+                    : 'Waktu submit tidak tercatat'}
+                </p>
+              </div>
             </>
           ) : null}
         </div>
@@ -690,6 +721,7 @@ export function ReviewQueue({
                       {item.authorName && item.authorLogin && item.authorName !== item.authorLogin ? (
                         <span> (@{item.authorLogin})</span>
                       ) : null}
+                      {renderInstagramLink(item.authorInstagram, item.authorInstagramUrl)}
                     </p>
 
                     {item.writerNote ? (

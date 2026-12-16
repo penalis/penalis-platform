@@ -256,29 +256,34 @@ final class Penalis_Rest_Articles_Controller {
 			}
 		}
 
-		$author    = get_userdata( (int) $post->post_author );
-		$thumbnail = get_the_post_thumbnail_url( $post, 'large' );
-		$review    = Penalis_Rest_Serializers::prepare_article_review( $post );
+		$author               = get_userdata( (int) $post->post_author );
+		$is_reviewer          = Penalis_Editorial_Workflow::can_review( get_current_user_id() );
+		$author_instagram     = ( $is_reviewer && $author ) ? Penalis_Account_Status::get_instagram( (int) $author->ID ) : '';
+		$author_instagram_url = '' !== $author_instagram ? esc_url_raw( Penalis_Account_Status::instagram_url( $author_instagram ) ) : '';
+		$thumbnail            = get_the_post_thumbnail_url( $post, 'large' );
+		$review               = Penalis_Rest_Serializers::prepare_article_review( $post );
 
 		return new WP_REST_Response(
 			array_merge(
 				$review,
 				array(
-					'title'         => $post->post_title,
-					'content'       => $post->post_content,
-					'excerpt'       => $post->post_excerpt,
-					'authorName'    => $author ? (string) $author->display_name : '',
-					'authorLogin'   => $author ? (string) $author->user_login : '',
-					'authorUrl'     => $author ? esc_url_raw( get_author_posts_url( $author->ID ) ) : '',
-					'date'          => $post->post_date_gmt,
-					'modified'      => $post->post_modified_gmt,
-					'link'          => 'publish' === $post->post_status ? get_permalink( $post ) : '',
-					'views'         => Penalis_Rest_Serializers::get_post_views( $post ),
-					'likes'         => Penalis_Rest_Serializers::get_post_likes( $post ),
-					'featuredMedia' => (int) get_post_thumbnail_id( $post ),
-					'thumbnail'     => $thumbnail ? (string) $thumbnail : '',
-					'categories'    => $categories,
-					'tags'          => $tags,
+					'title'              => $post->post_title,
+					'content'            => $post->post_content,
+					'excerpt'            => $post->post_excerpt,
+					'authorName'         => $author ? (string) $author->display_name : '',
+					'authorLogin'        => $author ? (string) $author->user_login : '',
+					'authorUrl'          => $author ? esc_url_raw( get_author_posts_url( $author->ID ) ) : '',
+					'authorInstagram'    => $author_instagram,
+					'authorInstagramUrl' => $author_instagram_url,
+					'date'               => $post->post_date_gmt,
+					'modified'           => $post->post_modified_gmt,
+					'link'               => 'publish' === $post->post_status ? get_permalink( $post ) : '',
+					'views'              => Penalis_Rest_Serializers::get_post_views( $post ),
+					'likes'              => Penalis_Rest_Serializers::get_post_likes( $post ),
+					'featuredMedia'      => (int) get_post_thumbnail_id( $post ),
+					'thumbnail'          => $thumbnail ? (string) $thumbnail : '',
+					'categories'         => $categories,
+					'tags'               => $tags,
 				)
 			),
 			200
@@ -413,9 +418,11 @@ final class Penalis_Rest_Articles_Controller {
 	 * @return array<string,mixed>
 	 */
 	private static function prepare_review_queue_item( $post ) {
-		$author    = get_userdata( (int) $post->post_author );
-		$submitted = Penalis_Editorial_Workflow::get_submitted_at( $post );
-		$state     = Penalis_Editorial_Workflow::get_state( $post );
+		$author               = get_userdata( (int) $post->post_author );
+		$author_instagram     = $author ? Penalis_Account_Status::get_instagram( (int) $author->ID ) : '';
+		$author_instagram_url = '' !== $author_instagram ? esc_url_raw( Penalis_Account_Status::instagram_url( $author_instagram ) ) : '';
+		$submitted            = Penalis_Editorial_Workflow::get_submitted_at( $post );
+		$state                = Penalis_Editorial_Workflow::get_state( $post );
 
 		return array(
 			'id'                  => (int) $post->ID,
@@ -426,6 +433,8 @@ final class Penalis_Rest_Articles_Controller {
 			),
 			'authorName'          => $author ? (string) $author->display_name : '',
 			'authorLogin'         => $author ? (string) $author->user_login : '',
+			'authorInstagram'     => $author_instagram,
+			'authorInstagramUrl'  => $author_instagram_url,
 			'submittedAt'         => $submitted > 0 ? gmdate( 'Y-m-d H:i:s', $submitted ) : '',
 			'reviewCycle'         => max( 1, Penalis_Editorial_Workflow::get_review_cycle( $post ) ),
 			'editorialState'      => $state,
