@@ -894,6 +894,7 @@ penalis_same( array(), $GLOBALS['penalis_test_reset_key_users'], 'An unknown ema
 penalis_same( array(), $GLOBALS['penalis_test_mail'], 'An unknown email sends no email.' );
 
 penalis_reset();
+Penalis_Access_Control::init();
 penalis_make_writer( 51 );
 $GLOBALS['penalis_test_users'][51]->user_login = 'penulis_reset_ok';
 $GLOBALS['penalis_test_users'][51]->user_email = 'reset51@example.com';
@@ -906,10 +907,83 @@ $penalis_reset_res = Penalis_Password_Reset::reset(
 );
 penalis_assert( ! is_wp_error( $penalis_reset_res ), 'Completing a valid password reset succeeds.' );
 penalis_assert( ! empty( $GLOBALS['penalis_test_sessions_destroyed'] ), 'Completing a password reset destroys existing sessions.' );
-penalis_same( 1, count( $GLOBALS['penalis_test_mail'] ), 'Completing a password reset sends one confirmation email.' );
+penalis_same( array(), $GLOBALS['penalis_test_password_notifications'], 'Core plain-text admin password notification is suppressed for writers.' );
+penalis_same( 1, count( $GLOBALS['penalis_test_mail'] ), 'Completing a password reset sends one confirmation email to the writer only.' );
 penalis_same( 'reset51@example.com', $GLOBALS['penalis_test_mail'][0][0], 'The reset confirmation goes to the account email.' );
 penalis_assert( false !== strpos( $GLOBALS['penalis_test_mail'][0][2], 'Password akun' ), 'The reset confirmation renders the password_change template.' );
 penalis_assert( false === strpos( $GLOBALS['penalis_test_mail'][0][2], 'ResetBaruPenalis#2026' ), 'The reset confirmation never includes the new password.' );
+
+// Staff (Editor / Administrator) password changes send the branded alert to admin_email instead of core plain-text mail.
+penalis_reset();
+Penalis_Access_Control::init();
+update_option( 'admin_email', 'admin@example.com' );
+$GLOBALS['penalis_test_users'][52]               = new WP_User( 52, array( 'editor' ) );
+$GLOBALS['penalis_test_users'][52]->user_login   = 'senator_editor';
+$GLOBALS['penalis_test_users'][52]->display_name = 'Senator Editor';
+$GLOBALS['penalis_test_users'][52]->user_email   = 'editor@example.com';
+$GLOBALS['penalis_test_users'][52]->user_pass    = 'hash:correct';
+$GLOBALS['penalis_test_current_user']            = 52;
+$penalis_editor_pw_res                           = Penalis_Rest_Api::update_password(
+	new WP_REST_Request(
+		'POST',
+		'/penalis/v1/account/password',
+		array(
+			'current_password' => 'correct',
+			'new_password'     => 'EditorBaru#2026',
+		)
+	)
+);
+penalis_assert( $penalis_editor_pw_res instanceof WP_REST_Response, 'An editor can change password via REST.' );
+penalis_same( 2, count( $GLOBALS['penalis_test_mail'] ), 'Editor password change sends user confirmation and staff security alert to admin_email.' );
+penalis_same( 'editor@example.com', $GLOBALS['penalis_test_mail'][0][0], 'First email goes to the editor.' );
+penalis_same( 'admin@example.com', $GLOBALS['penalis_test_mail'][1][0], 'Second email goes to site admin_email.' );
+penalis_assert( false !== strpos( $GLOBALS['penalis_test_mail'][1][1], 'Editor' ), 'Admin alert subject names the staff role.' );
+penalis_assert( false !== strpos( $GLOBALS['penalis_test_mail'][1][2], 'Pengaturan Dashboard' ), 'Admin alert body states the change flow.' );
+penalis_assert( false !== strpos( $GLOBALS['penalis_test_mail'][1][2], 's=editor%40example.com' ), 'Admin alert includes pre-filtered Log Email link.' );
+penalis_assert( false !== strpos( $GLOBALS['penalis_test_mail'][1][2], '>Buka Log Email</a>' ), 'Admin alert renders the Buka Log Email CTA button.' );
+
+penalis_reset();
+Penalis_Access_Control::init();
+update_option( 'admin_email', 'admin@example.com' );
+$GLOBALS['penalis_test_users'][53]               = new WP_User( 53, array( 'editor' ) );
+$GLOBALS['penalis_test_users'][53]->user_login   = 'editor_reset_ok';
+$GLOBALS['penalis_test_users'][53]->display_name = 'Editor Reset';
+$GLOBALS['penalis_test_users'][53]->user_email   = 'editor-reset@example.com';
+$penalis_editor_reset                            = Penalis_Password_Reset::reset(
+	array(
+		'key'      => 'test-reset-key',
+		'login'    => 'editor_reset_ok',
+		'password' => 'EditorReset#2026',
+	)
+);
+penalis_assert( ! is_wp_error( $penalis_editor_reset ), 'Editor password reset succeeds.' );
+penalis_same( array(), $GLOBALS['penalis_test_password_notifications'], 'Core plain-text admin password notification stays suppressed on editor reset.' );
+penalis_same( 2, count( $GLOBALS['penalis_test_mail'] ), 'Editor password reset sends branded admin alert and user confirmation.' );
+penalis_same( 'admin@example.com', $GLOBALS['penalis_test_mail'][0][0], 'After-password-reset hook dispatches branded admin alert to admin_email.' );
+penalis_assert( false !== strpos( $GLOBALS['penalis_test_mail'][0][2], 'Reset Password' ), 'Admin alert on reset names Reset Password flow.' );
+penalis_same( 'editor-reset@example.com', $GLOBALS['penalis_test_mail'][1][0], 'User confirmation still goes to the editor.' );
+
+penalis_reset();
+Penalis_Access_Control::init();
+update_option( 'admin_email', 'admin@example.com' );
+$GLOBALS['penalis_test_users'][54]               = new WP_User( 54, array( 'administrator' ) );
+$GLOBALS['penalis_test_users'][54]->user_login   = 'main_admin';
+$GLOBALS['penalis_test_users'][54]->display_name = 'Main Admin';
+$GLOBALS['penalis_test_users'][54]->user_email   = 'admin@example.com';
+$GLOBALS['penalis_test_users'][54]->user_pass    = 'hash:correct';
+$GLOBALS['penalis_test_current_user']            = 54;
+Penalis_Rest_Api::update_password(
+	new WP_REST_Request(
+		'POST',
+		'/penalis/v1/account/password',
+		array(
+			'current_password' => 'correct',
+			'new_password'     => 'AdminBaru#2026',
+		)
+	)
+);
+penalis_same( 1, count( $GLOBALS['penalis_test_mail'] ), 'An administrator whose address matches admin_email receives only one email.' );
+penalis_reset();
 
 /* -------------------------------------------------------------------------
  * Branded transactional emails

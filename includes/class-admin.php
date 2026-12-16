@@ -1237,6 +1237,14 @@ final class Penalis_Admin {
 											</ul>
 										</details>
 									<?php endif; ?>
+
+									<?php if ( $can_manage && is_email( $user->user_email ) ) : ?>
+										<p class="penalis-writer__log-link">
+											<a href="<?php echo esc_url( Penalis_Email_Log_Admin::recipient_url( $user->user_email ) ); ?>">
+												Log Email &rarr;
+											</a>
+										</p>
+									<?php endif; ?>
 								</td>
 							</tr>
 						<?php endforeach; ?>

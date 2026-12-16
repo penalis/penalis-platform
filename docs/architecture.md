@@ -680,7 +680,7 @@ writers (e.g., *login*, *logout*, *dashboard*, *password*, *link*,
 ### 7.5 Customizable Transactional Emails & Markdown Support
 Transactional emails can be adjusted by non-technical administrators via
 `Penalis_Email_Settings` without modifying PHP code.
-- **Unified Registry:** All 18 email types define standard defaults, metadata,
+- **Unified Registry:** All 19 email types define standard defaults, metadata,
   allowed variables (`{tag}`), and mandatory required tags.
 - **Markdown & CTA Buttons:** Body copy supports inline links
   (`[WhatsApp Group](url)`), bold text (`**bold**`), and standalone links

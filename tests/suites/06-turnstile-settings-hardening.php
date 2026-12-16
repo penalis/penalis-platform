@@ -626,6 +626,13 @@ penalis_same( 4, count( $log_entries ), 'Every attempt is stored.' );
 penalis_same( $log_failed['id'], $log_entries[0]['id'], 'The newest attempt is first.' );
 penalis_same( 1, count( Penalis_Email_Log::filter( $log_entries, Penalis_Email_Log::STATUS_FAILED, '' ) ), 'Filtering by status returns only failures.' );
 penalis_same( 2, count( Penalis_Email_Log::filter( $log_entries, '', 'editorial_approve' ) ), 'Filtering by template returns only that template.' );
+penalis_same( 1, count( Penalis_Email_Log::filter( $log_entries, '', '', 'GAGAL@example.com' ) ), 'Filtering by recipient matches case-insensitively.' );
+penalis_assert(
+	false !== strpos( Penalis_Email_Log_Admin::recipient_url( 'writer@example.com' ), 'page=penalis-email-log' )
+	&& false !== strpos( Penalis_Email_Log_Admin::recipient_url( 'writer@example.com' ), 'tab=history' )
+	&& false !== strpos( Penalis_Email_Log_Admin::recipient_url( 'writer@example.com' ), 's=writer%40example.com' ),
+	'recipient_url() builds a pre-filtered Log Email history URL.'
+);
 penalis_same( $log_sent['id'], Penalis_Email_Log::find( $log_sent['id'] )['id'], 'An entry can be found by identifier.' );
 penalis_same( null, Penalis_Email_Log::find( 'e_missing' ), 'An unknown identifier returns nothing.' );
 

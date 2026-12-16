@@ -538,6 +538,7 @@ final class Penalis_Rest_Account_Controller {
 		$session = Penalis_Account_Status::rotate_sessions_keep_current( $user_id, true );
 
 		Penalis_Emails::send_password_change_notice( $user_id );
+		Penalis_Emails::send_admin_password_change_notice( $user_id, 'Pengaturan Dashboard' );
 
 		return new WP_REST_Response(
 			array_merge(

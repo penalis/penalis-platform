@@ -83,6 +83,10 @@ final class Penalis_Email_Template {
 			return 'Review Karya Tulis';
 		}
 
+		if ( isset( $parameters['page'] ) && 'penalis-email-log' === $parameters['page'] ) {
+			return 'Buka Log Email';
+		}
+
 		if ( isset( $parameters['view'] ) && 'editor' === $parameters['view'] ) {
 			return 'Buka Karya Tulis';
 		}

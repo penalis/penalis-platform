@@ -722,6 +722,25 @@
 	color: #646970;
 }
 
+.penalis-writers .penalis-writer__log-link {
+	margin: 6px 0 0;
+	font-size: 12px;
+	line-height: 1.4;
+}
+
+.penalis-writers .penalis-writer__log-link a {
+	color: #2271b1;
+	font-weight: 500;
+	text-decoration: none;
+}
+
+.penalis-writers .penalis-writer__log-link a:hover,
+.penalis-writers .penalis-writer__log-link a:focus-visible {
+	color: #135e96;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
 .penalis-writers .penalis-empty__inner {
 	padding: 36px 16px;
 	text-align: center;
@@ -2636,9 +2655,14 @@ body.penalis-modal-open {
 	white-space: nowrap;
 }
 
-.penalis-email-log__filters select {
+.penalis-email-log__filters select,
+.penalis-email-log__filters input[type="search"] {
 	margin: 0;
 	max-width: 260px;
+}
+
+.penalis-email-log__filters input[type="search"] {
+	min-width: 210px;
 }
 
 .penalis-email-log__filters .button {
@@ -2840,9 +2864,11 @@ body.penalis-modal-open {
 		width: 100%;
 	}
 
-	.penalis-email-log__filters select {
+	.penalis-email-log__filters select,
+	.penalis-email-log__filters input[type="search"] {
 		max-width: none;
 		width: 100%;
+		min-width: 0;
 	}
 
 	.penalis-email-log__count {

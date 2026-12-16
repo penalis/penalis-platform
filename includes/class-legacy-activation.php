@@ -143,11 +143,9 @@ final class Penalis_Legacy_Activation {
 					return Penalis_Otp::invalid();
 				}
 
-				// Set the first password. reset_password() fires the core
-				// after_password_reset hook, which emails the site admin. That
-				// mail must not run inside the advisory lock, so the callback is
-				// detached here and invoked by the caller after the lock is
-				// released.
+				// Set the first password. Detach core's plain-text admin password
+				// email during the advisory lock (core notices are suppressed
+				// site-wide in favour of Penalis Log Email and staff-only alerts).
 				$notify_admin = remove_action( 'after_password_reset', 'wp_password_change_notification', 10 );
 				try {
 					reset_password( $user, $password );
@@ -169,10 +167,9 @@ final class Penalis_Legacy_Activation {
 				}
 
 				return array(
-					'status'       => Penalis_Policy::STATUS_ACTIVE,
-					'message'      => 'Akun kontributor kamu telah diaktifkan. Kamu kini dapat login ke dashboard dan mulai menulis.',
-					'user_id'      => $user_id,
-					'notify_admin' => $notify_admin,
+					'status'  => Penalis_Policy::STATUS_ACTIVE,
+					'message' => 'Akun kontributor kamu telah diaktifkan. Kamu kini dapat login ke dashboard dan mulai menulis.',
+					'user_id' => $user_id,
 				);
 			}
 		);
@@ -183,12 +180,9 @@ final class Penalis_Legacy_Activation {
 
 		// Sent after the lock is released so an SMTP call cannot stall other
 		// writers who are confirming their own codes.
-		if ( ! empty( $result['notify_admin'] ) ) {
-			wp_password_change_notification( get_userdata( (int) $result['user_id'] ) );
-		}
 		Penalis_Emails::send_status_notification( (int) $result['user_id'], Penalis_Policy::STATUS_ACTIVE );
 
-		unset( $result['user_id'], $result['notify_admin'] );
+		unset( $result['user_id'] );
 
 		return $result;
 	}

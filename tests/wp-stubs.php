@@ -1554,6 +1554,7 @@ if ( ! function_exists( 'reset_password' ) ) {
 	function reset_password( $user, $password ) {
 		$user->user_pass = 'hash:' . $password;
 		$GLOBALS['penalis_test_password_resets'][] = (int) $user->ID;
+		do_action( 'after_password_reset', $user, $password );
 	}
 }
 

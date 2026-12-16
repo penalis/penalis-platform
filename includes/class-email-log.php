@@ -154,26 +154,32 @@ final class Penalis_Email_Log {
 	}
 
 	/**
-	 * Narrow entries by status and template.
+	 * Narrow entries by status, template, and recipient email query.
 	 *
-	 * @param array<int,array<string,mixed>> $entries  Entries to filter.
-	 * @param string                         $status   `sent`, `failed`, or an empty string for all.
-	 * @param string                         $template Template key, or an empty string for all.
+	 * @param array<int,array<string,mixed>> $entries   Entries to filter.
+	 * @param string                         $status    `sent`, `failed`, or an empty string for all.
+	 * @param string                         $template  Template key, or an empty string for all.
+	 * @param string                         $recipient Optional case-insensitive substring of recipient address.
 	 * @return array<int,array<string,mixed>>
 	 */
-	public static function filter( array $entries, $status = '', $template = '' ) {
+	public static function filter( array $entries, $status = '', $template = '', $recipient = '' ) {
 		$status   = (string) $status;
 		$template = (string) $template;
+		$needle   = trim( (string) $recipient );
 
 		return array_values(
 			array_filter(
 				$entries,
-				static function ( $entry ) use ( $status, $template ) {
+				static function ( $entry ) use ( $status, $template, $needle ) {
 					if ( '' !== $status && ( $entry['status'] ?? '' ) !== $status ) {
 						return false;
 					}
 
 					if ( '' !== $template && ( $entry['template'] ?? '' ) !== $template ) {
+						return false;
+					}
+
+					if ( '' !== $needle && false === stripos( (string) ( $entry['to'] ?? '' ), $needle ) ) {
 						return false;
 					}
 

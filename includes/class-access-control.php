@@ -58,6 +58,8 @@ final class Penalis_Access_Control {
 		add_action( 'set_user_role', array( __CLASS__, 'prevent_role_escalation' ), 10, 3 );
 		add_action( 'profile_update', array( __CLASS__, 'prevent_profile_escalation' ), 10, 2 );
 		add_filter( 'send_email_change_email', array( __CLASS__, 'suppress_core_email_change_notice' ), 10, 1 );
+		remove_action( 'after_password_reset', 'wp_password_change_notification', 10 );
+		add_action( 'after_password_reset', array( __CLASS__, 'handle_after_password_reset_admin_notice' ), 10, 1 );
 		add_filter( 'map_meta_cap', array( __CLASS__, 'map_meta_cap' ), 10, 4 );
 		add_filter( 'wp_insert_post_data', array( __CLASS__, 'guard_writer_publish_status' ), 10, 2 );
 		add_action( 'admin_init', array( __CLASS__, 'restrict_admin_access' ) );
@@ -113,6 +115,21 @@ final class Penalis_Access_Control {
 	 */
 	public static function suppress_core_email_change_notice( $send ) {
 		return self::$applying_verified_email_change ? false : $send;
+	}
+
+	/**
+	 * Send the branded staff security alert instead of WordPress core's plain-text
+	 * admin password notification after a password reset completes.
+	 *
+	 * @param WP_User|mixed $user User whose password was reset.
+	 * @return void
+	 */
+	public static function handle_after_password_reset_admin_notice( $user ) {
+		if ( ! $user instanceof WP_User || (int) $user->ID <= 0 ) {
+			return;
+		}
+
+		Penalis_Emails::send_admin_password_change_notice( (int) $user->ID, 'Reset Password' );
 	}
 
 	/**

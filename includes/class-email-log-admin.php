@@ -96,6 +96,27 @@ final class Penalis_Email_Log_Admin {
 	}
 
 	/**
+	 * Build a history URL filtered to a specific recipient email address.
+	 *
+	 * @param string $email Recipient email address.
+	 * @return string
+	 */
+	public static function recipient_url( $email ) {
+		$clean = sanitize_email( (string) $email );
+
+		if ( '' === $clean ) {
+			return self::page_url( array( 'tab' => 'history' ) );
+		}
+
+		return self::page_url(
+			array(
+				'tab' => 'history',
+				's'   => $clean,
+			)
+		);
+	}
+
+	/**
 	 * Send a test email or open a template preview.
 	 *
 	 * One handler for both because they share a form and a nonce; the submit
@@ -393,6 +414,7 @@ final class Penalis_Email_Log_Admin {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only filters.
 		$status   = isset( $_GET['status'] ) ? sanitize_key( wp_unslash( $_GET['status'] ) ) : '';
 		$template = isset( $_GET['template'] ) ? sanitize_key( wp_unslash( $_GET['template'] ) ) : '';
+		$search   = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
 		$paged    = isset( $_GET['paged'] ) ? max( 1, absint( wp_unslash( $_GET['paged'] ) ) ) : 1;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
@@ -404,7 +426,7 @@ final class Penalis_Email_Log_Admin {
 			$template = '';
 		}
 
-		$entries   = Penalis_Email_Log::filter( Penalis_Email_Log::entries(), $status, $template );
+		$entries   = Penalis_Email_Log::filter( Penalis_Email_Log::entries(), $status, $template, $search );
 		$total     = count( $entries );
 		$pages     = max( 1, (int) ceil( $total / self::PER_PAGE ) );
 		$paged     = min( $paged, $pages );
@@ -435,9 +457,20 @@ final class Penalis_Email_Log_Admin {
 					</select>
 				</div>
 
+				<div class="penalis-email-log__filter-group">
+					<label for="penalis-email-search">Penerima</label>
+					<input
+						type="search"
+						id="penalis-email-search"
+						name="s"
+						value="<?php echo esc_attr( $search ); ?>"
+						placeholder="Cari email penerima…"
+					/>
+				</div>
+
 				<button type="submit" class="button">Terapkan</button>
 
-				<?php if ( '' !== $status || '' !== $template ) : ?>
+				<?php if ( '' !== $status || '' !== $template || '' !== $search ) : ?>
 					<a class="button button-link" href="<?php echo esc_url( self::page_url( array( 'tab' => 'history' ) ) ); ?>">Hapus filter</a>
 				<?php endif; ?>
 
@@ -457,11 +490,13 @@ final class Penalis_Email_Log_Admin {
 			<?php if ( empty( $page_rows ) ) : ?>
 				<p class="penalis-email-log__empty">
 					<?php
-					echo esc_html(
-						$total > 0
-							? 'Tidak ada entri pada halaman ini.'
-							: 'Belum ada email yang tercatat. Kirim email percobaan dari tab “Kirim percobaan” untuk memulai.'
-					);
+					if ( $total > 0 ) {
+						echo esc_html( 'Tidak ada entri pada halaman ini.' );
+					} elseif ( '' !== $status || '' !== $template || '' !== $search ) {
+						echo esc_html( 'Tidak ada entri yang cocok dengan filter saat ini.' );
+					} else {
+						echo esc_html( 'Belum ada email yang tercatat. Kirim email percobaan dari tab “Kirim percobaan” untuk memulai.' );
+					}
 					?>
 				</p>
 			<?php else : ?>
@@ -537,6 +572,7 @@ final class Penalis_Email_Log_Admin {
 												'tab'      => 'history',
 												'status'   => $status,
 												'template' => $template,
+												's'        => $search,
 												'paged'    => '%#%',
 											),
 											admin_url( 'admin.php' )
@@ -623,6 +659,9 @@ final class Penalis_Email_Log_Admin {
 			'{link_reset_password}' => home_url( '/contoh-link-reset/' ),
 			'{link_lupa_password}'  => Penalis_Dashboard::dashboard_url( array( 'penalis_forgot' => '1' ) ),
 			'{waktu_perubahan}'     => Penalis_Emails::format_change_timestamp( time() ),
+			'{peran_akun}'          => 'Editor',
+			'{metode_perubahan}'    => 'Pengaturan Dashboard',
+			'{link_log_email}'      => self::recipient_url( '' !== (string) $user->user_email ? (string) $user->user_email : 'penulis@example.com' ),
 			'{link_aktivasi}'       => home_url( '/contoh-link-aktivasi/' ),
 		);
 

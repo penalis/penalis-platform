@@ -141,6 +141,72 @@ final class Penalis_Emails {
 	}
 
 	/**
+	 * Whether a user holds privileged staff privileges (administrator or editor).
+	 *
+	 * @param WP_User|int $user User object or ID.
+	 * @return bool
+	 */
+	public static function is_privileged_staff( $user ) {
+		$user_obj = $user instanceof WP_User ? $user : get_userdata( (int) $user );
+
+		if ( ! $user_obj instanceof WP_User ) {
+			return false;
+		}
+
+		$roles = is_array( $user_obj->roles ) ? $user_obj->roles : array();
+
+		return ! empty( array_intersect( $roles, array( 'administrator', 'editor' ) ) )
+			|| user_can( $user_obj, 'manage_options' )
+			|| user_can( $user_obj, 'edit_others_posts' );
+	}
+
+	/**
+	 * Notify the site administrator when a privileged staff account changes its password.
+	 *
+	 * Skips sending if the account's own address matches `admin_email` because the
+	 * user already receives the personal `password_change` notice there.
+	 *
+	 * @param int    $user_id   User ID.
+	 * @param string $method    Change flow label (e.g. `Pengaturan Dashboard` or `Reset Password`).
+	 * @param int    $timestamp Optional Unix timestamp of the change.
+	 * @return bool Whether wp_mail accepted the message.
+	 */
+	public static function send_admin_password_change_notice( $user_id, $method = 'Reset Password', $timestamp = 0 ) {
+		$user = get_userdata( (int) $user_id );
+
+		if ( ! $user || ! self::is_privileged_staff( $user ) ) {
+			return false;
+		}
+
+		$admin_email = sanitize_email( (string) get_option( 'admin_email' ) );
+
+		if ( ! is_email( $admin_email ) || 0 === strcasecmp( (string) $user->user_email, $admin_email ) ) {
+			return false;
+		}
+
+		$roles      = is_array( $user->roles ) ? $user->roles : array();
+		$role_label = ( in_array( 'administrator', $roles, true ) || user_can( $user, 'manage_options' ) )
+			? 'Administrator'
+			: 'Editor';
+
+		return self::send_template(
+			$admin_email,
+			'admin_password_change',
+			array(
+				'{nama_penulis}'     => $user->display_name,
+				'{username_penulis}' => $user->user_login,
+				'{email}'            => $user->user_email,
+				'{peran_akun}'       => $role_label,
+				'{metode_perubahan}' => (string) $method,
+				'{waktu_perubahan}'  => self::format_change_timestamp( $timestamp ),
+				'{link_log_email}'   => Penalis_Email_Log_Admin::recipient_url( $user->user_email ),
+			),
+			(int) $user_id,
+			'admin_password_change_notice'
+		);
+	}
+
+	/**
 	 * Notify the current address that the account login changed.
 	 *
 	 * This is the only warning the real owner receives if the rename was not
