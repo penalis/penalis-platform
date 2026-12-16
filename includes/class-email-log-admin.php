@@ -34,6 +34,7 @@ final class Penalis_Email_Log_Admin {
 	public static function init() {
 		// Priority 13 puts the submenu after Penulis Penalis (12).
 		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ), 13 );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
 		add_action( 'admin_post_penalis_email_tools', array( __CLASS__, 'handle_tools' ) );
 		add_action( 'admin_post_penalis_email_resend', array( __CLASS__, 'handle_resend' ) );
 		add_action( 'admin_post_penalis_email_clear_log', array( __CLASS__, 'handle_clear' ) );
@@ -53,6 +54,23 @@ final class Penalis_Email_Log_Admin {
 			self::PAGE_SLUG,
 			array( __CLASS__, 'render_page' )
 		);
+	}
+
+	/**
+	 * Enqueue confirmation modal assets on the Log Email admin screen.
+	 *
+	 * @param string $hook Current admin page hook suffix.
+	 * @return void
+	 */
+	public static function enqueue_assets( $hook ) {
+		$page          = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$is_log_screen = false !== strpos( (string) $hook, self::PAGE_SLUG ) || self::PAGE_SLUG === $page;
+
+		if ( ! $is_log_screen || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		Penalis_Admin::enqueue_confirmation_script();
 	}
 
 	/**
@@ -547,7 +565,19 @@ final class Penalis_Email_Log_Admin {
 								</td>
 								<td>
 									<?php if ( ! empty( $entry['resendable'] ) ) : ?>
-										<a class="button button-small" href="<?php echo esc_url( self::resend_url( (string) $entry['id'] ) ); ?>">
+										<?php
+										$resend_template_label = isset( $registry[ $entry_template ] )
+											? (string) $registry[ $entry_template ]['title']
+											: $entry_template;
+										?>
+										<a
+											class="button button-small"
+											href="<?php echo esc_url( self::resend_url( (string) $entry['id'] ) ); ?>"
+											data-penalis-email-resend="1"
+											data-penalis-email-recipient="<?php echo esc_attr( (string) $entry['to'] ); ?>"
+											data-penalis-email-template="<?php echo esc_attr( $resend_template_label ); ?>"
+											data-penalis-email-subject="<?php echo esc_attr( (string) $entry['subject'] ); ?>"
+										>
 											Kirim ulang
 										</a>
 									<?php else : ?>
@@ -599,6 +629,18 @@ final class Penalis_Email_Log_Admin {
 					<button type="submit" class="button button-link-delete penalis-button--danger">Kosongkan riwayat</button>
 				</form>
 			<?php endif; ?>
+
+			<?php
+			if ( ! empty( $page_rows ) ) {
+				Penalis_Admin::render_confirm_modal(
+					'penalis-email-resend-confirm',
+					'Kirim ulang email ini?',
+					'Detail email:',
+					'penalis-email-resend-confirm-context',
+					'penalis-email-resend-confirm-context-text'
+				);
+			}
+			?>
 		</div>
 		<?php
 	}

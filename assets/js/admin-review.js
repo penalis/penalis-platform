@@ -4,6 +4,8 @@
  * 1. Article review decisions on Review Karya Tulis (`?page=penalis-review&post_id=...`)
  * 2. Writer account actions on Penulis Penalis (`?page=penalis-writers`)
  * 3. Published-article recovery on Karya Terhapus (`?page=penalis-trashed`)
+ * 4. Daily-quote takedown on Kalimat Hari Ini (`?page=penalis-quotes`)
+ * 5. Email resend confirmation on Log Email (`?page=penalis-email-log`)
  */
 ( function () {
 	'use strict';
@@ -131,6 +133,17 @@
 			description: 'Kalimat akan segera di-takedown dari halaman profil penulis dan halaman publik. Penulis akan menerima notifikasi di dashboard beserta alasan takedown di bawah ini.',
 			confirmLabel: 'Ya, Takedown Kalimat',
 			confirmClass: 'button penalis-confirm-modal__btn-reject'
+		}
+	};
+
+	var EMAIL_RESEND_ACTION_CONFIG = {
+		resend: {
+			badge: 'Kirim Ulang Email',
+			badgeClass: 'penalis-badge penalis-badge--pending_verification',
+			title: 'Kirim ulang email ini?',
+			description: 'Email akan dikirim ulang ke alamat penerima di bawah ini dengan isi yang sama. Pastikan kamu memang ingin mengirimnya lagi.',
+			confirmLabel: 'Ya, Kirim Ulang',
+			confirmClass: 'button button-primary penalis-confirm-modal__btn-approve'
 		}
 	};
 
@@ -586,11 +599,59 @@
 		}
 	}
 
+	function initEmailResendConfirmation() {
+		var contextText = document.getElementById( 'penalis-email-resend-confirm-context-text' );
+
+		function formatEmailSummary( triggerEl ) {
+			var recipient = triggerEl.getAttribute( 'data-penalis-email-recipient' ) || '';
+			var subject = triggerEl.getAttribute( 'data-penalis-email-subject' ) || '';
+			var template = triggerEl.getAttribute( 'data-penalis-email-template' ) || '';
+			var summary = recipient;
+
+			if ( subject ) {
+				summary = summary ? summary + ' — ' + subject : subject;
+			}
+			if ( template ) {
+				summary = summary ? summary + ' (' + template + ')' : template;
+			}
+			return summary || 'Email terpilih';
+		}
+
+		var controller = createModalController( {
+			prefix: 'penalis-email-resend-confirm',
+			onOpen: function ( config, triggerEl ) {
+				if ( contextText && triggerEl ) {
+					contextText.textContent = formatEmailSummary( triggerEl );
+				}
+			},
+			onConfirm: function ( targetUrl ) {
+				window.location.assign( targetUrl );
+			}
+		} );
+
+		if ( ! controller ) {
+			return;
+		}
+
+		var resendLinks = document.querySelectorAll( '[data-penalis-email-resend]' );
+		for ( var i = 0; i < resendLinks.length; i++ ) {
+			resendLinks[ i ].addEventListener( 'click', function ( event ) {
+				var config = EMAIL_RESEND_ACTION_CONFIG.resend;
+				if ( ! config || ! this.href ) {
+					return;
+				}
+				event.preventDefault();
+				controller.open( config, this, this.href );
+			} );
+		}
+	}
+
 	function initAll() {
 		initReviewConfirmation();
 		initWriterConfirmation();
 		initRestoreConfirmation();
 		initQuoteDeleteConfirmation();
+		initEmailResendConfirmation();
 	}
 
 	if ( document.readyState === 'loading' ) {
