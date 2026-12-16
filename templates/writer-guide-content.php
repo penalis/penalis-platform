@@ -151,14 +151,14 @@ $penalis_toc_items = array(
 					<span class="penalis-guide-stepper__num" aria-hidden="true">3</span>
 					<div>
 						<strong>Tulis &amp; Submit Karya</strong>
-						<span>Susun tulisan di editor (tersimpan otomatis), lalu kirim untuk review.</span>
+						<span>Buat draft di editor, lalu kirim untuk review kapan pun kamu siap.</span>
 					</div>
 				</li>
 				<li class="penalis-guide-stepper__step">
 					<span class="penalis-guide-stepper__num" aria-hidden="true">4</span>
 					<div>
 						<strong>Review Senator &amp; Terbit</strong>
-						<span>Senator memeriksa naskahmu lalu menerbitkannya atau memberi catatan revisi.</span>
+						<span>Tulisanmu akan dikurasi dengan santai dan publish di penalis.com</span>
 					</div>
 				</li>
 			</ol>
@@ -273,10 +273,10 @@ $penalis_toc_items = array(
 							</button>
 						</div>
 
-						<p>Untuk masuk ke ruang menulismu, buka <a href="<?php echo esc_url( $penalis_dashboard_url ); ?>">Dashboard Penulis</a> lalu masukkan <strong>username atau alamat email</strong> beserta passwordmu.</p>
+						<p>Untuk mengakses dashboard, buka halaman <a href="<?php echo esc_url( $penalis_dashboard_url ); ?>">Dashboard Penulis</a> lalu masukkan <strong>username atau alamat email</strong> beserta passwordmu.</p>
 						<ul class="penalis-guide-list">
-							<li>Jika halaman menampilkan kotak verifikasi keamanan (CAPTCHA), tunggu hingga tanda centang hijau tampil sebelum menekan tombol masuk.</li>
-							<li>Centang <strong>Ingat saya</strong> jika kamu login dari perangkat pribadi agar tidak perlu sering login ulang.</li>
+							<li>Jika halaman menampilkan kotak verifikasi keamanan (CAPTCHA), tunggu hingga tanda centang hijau tampil sebelum menekan tombol login.</li>
+							<li>Centang <strong>Simpan sesi login</strong> jika kamu login dari perangkat pribadi agar tidak perlu sering login ulang.</li>
 							<li>Untuk keluar (<em>logout</em>), klik foto profil/avatar kecil di pojok kanan atas dashboard lalu pilih <strong>Logout</strong>.</li>
 							<li>Jika kamu login sebelum sempat memverifikasi email saat pendaftaran, dashboard akan menampilkan kotak kuning di bagian atas untuk meminta ulang dan memasukkan kode OTP langsung di tempat.</li>
 						</ul>
@@ -339,12 +339,12 @@ $penalis_toc_items = array(
 							</button>
 						</div>
 
-						<p>Profilmu tampil di halaman publik penulis (serta di <a href="<?php echo esc_url( $penalis_authors_url ); ?>">Direktori Kontributor</a>) dan di setiap karya yang diterbitkan. Buka menu <strong>Profil</strong> untuk mengatur:</p>
+						<p>Profilmu tampil di halaman publik penulis (serta di halaman <a href="<?php echo esc_url( $penalis_authors_url ); ?>">Kontributor Penalis</a>) dan di setiap karya yang diterbitkan. Buka menu <strong>Profil</strong> untuk mengatur:</p>
 
 						<ul class="penalis-guide-list">
 							<li><strong>Foto Profil:</strong> Klik <strong>Ganti foto</strong> lalu pilih gambar JPEG, PNG, GIF, atau WebP minimal <strong><?php echo esc_html( (string) $penalis_avatar_min_edge ); ?> &times; <?php echo esc_html( (string) $penalis_avatar_min_edge ); ?> piksel</strong> (maksimal <strong><?php echo esc_html( (string) $penalis_avatar_max_mb ); ?> MB</strong>). Kamu bisa menggeser dan memotong (<em>crop</em>) posisi foto langsung sebelum disimpan.</li>
 							<li><strong>Nama Depan, Nama Belakang &amp; Nama Publik:</strong> Kamu bebas menentukan nama yang tampil ke pembaca—apakah nama lengkap, nama depan saja, username, atau nama pena kustom di pilihan <em>Tampilkan Nama Publik Sebagai</em>.</li>
-							<li><strong>Bio:</strong> Tulis perkenalan singkat tentang dirimu atau gaya tulisanmu (maksimal <strong><?php echo esc_html( (string) $penalis_max_bio ); ?> karakter</strong>).</li>
+							<li><strong>Bio:</strong> Tulis perkenalan singkat tentang dirimu agar lebih mudah dikenali oleh pembaca dan penulis lainnya. Panjang bio maksimal <strong><?php echo esc_html( (string) $penalis_max_bio ); ?> karakter</strong>.</li>
 							<li><strong>Username Instagram:</strong> Opsional; cukup ketik nama akunnya saja (tanpa perlu menulis tautan lengkap). Informasi ini digunakan secara internal oleh Senator Penalis.</li>
 						</ul>
 
@@ -373,14 +373,14 @@ $penalis_toc_items = array(
 
 						<ol class="penalis-guide-steps">
 							<li>Klik tombol <strong>Buat karya baru</strong> di <em>Ringkasan</em> atau di <em>Daftar Karya</em>.</li>
-							<li>Tulis <strong>Judul</strong> dan isi karyamu. Editor dilengkapi <strong>auto-save</strong> sehingga draft akan tersimpan otomatis saat kamu berhenti mengetik sejenak—kamu bisa menutup layar dan melanjutkannya lagi nanti.</li>
+							<li>Tulis <strong>Judul</strong> dan isi karyamu. Editor dilengkapi fitur <strong>auto-save</strong> sehingga draft akan tersimpan otomatis saat kamu berhenti mengetik sejenak—kamu bisa menutup layar dan melanjutkannya lagi nanti.</li>
 							<li>Gunakan bilah alat (<em>toolbar</em>) untuk menebalkan teks, memiringkan, membuat subjudul, daftar, kutipan (<em>blockquote</em>), tautan, atau menyisipkan gambar ilustrasi di tengah tulisan.</li>
-							<li>Lengkapi panel metadata di sisi kanan/bawah editor: <strong>Kategori</strong>, <strong>Tag</strong>, dan <strong>Featured Image</strong> (gambar sampul).</li>
-							<li>Jika naskah sudah siap dibaca Senator, klik <strong>Submit untuk Review</strong> lalu konfirmasi pengiriman.</li>
+							<li>Lengkapi panel metadata di sisi bawah editor: <strong>Kategori</strong>, <strong>Tag</strong>, dan <strong>Thumbnail</strong> (gambar sampul).</li>
+							<li>Jika naskah sudah siap dibaca Senator, klik <strong>Submit Review</strong> lalu konfirmasi pengiriman.</li>
 						</ol>
 
 						<div class="penalis-guide-rules-box">
-							<p class="penalis-guide-rules-box__title">Syarat Kelengkapan Sebelum Submit (Aktif Saat Ini)</p>
+							<p class="penalis-guide-rules-box__title">Syarat Kelengkapan Sebelum Submit</p>
 							<ul class="penalis-guide-rules-box__list">
 								<li><strong>Judul &amp; isi karya:</strong> Wajib diisi.</li>
 								<li>
@@ -398,7 +398,7 @@ $penalis_toc_items = array(
 									?>
 								</li>
 								<li>
-									<strong>Featured Image (gambar sampul):</strong>
+									<strong>Thumbnail (gambar sampul):</strong>
 									<?php echo $penalis_require_thumbnail ? 'Wajib dipasang sebelum mengirim karya.' : 'Opsional (jika kosong, karya terbit menggunakan gambar bawaan Penalis).'; ?>
 								</li>
 							</ul>
@@ -423,7 +423,7 @@ $penalis_toc_items = array(
 						<div class="penalis-guide-status-grid">
 							<div class="penalis-guide-status-row">
 								<span class="penalis-guide-badge penalis-guide-badge--neutral">Draft</span>
-								<p>Naskah masih tersimpan pribadi di akunmu. Kamu bebas mengedit, menambah gambar, menghapus, atau men-submit kapan saja.</p>
+								<p>Naskah masih tersimpan pribadi di akunmu. Kamu bebas mengedit, menambah gambar, menghapus, atau submit kapan saja.</p>
 							</div>
 							<div class="penalis-guide-status-row">
 								<span class="penalis-guide-badge penalis-guide-badge--warning">Menunggu Review</span>
@@ -453,11 +453,11 @@ $penalis_toc_items = array(
 							</button>
 						</div>
 
-						<p>Semua gambar yang kamu unggah melalui editor tersimpan di menu <strong>Media</strong> dan dapat dipakai kembali di tulisan lain.</p>
+						<p>Semua gambar yang kamu <em>upload</em> melalui editor tersimpan di menu <strong>Media</strong> dan dapat dipakai kembali di tulisan lain.</p>
 						<ul class="penalis-guide-list">
 							<li>Format yang didukung adalah gambar <strong>JPEG, PNG, GIF, dan WebP</strong>.</li>
 							<li>Foto profil disimpan terpisah dari galeri Media agar daftar aset karyamu tetap rapi.</li>
-							<li>Jika sebuah gambar masih dipakai sebagai sampul (<em>featured image</em>) atau ilustrasi di dalam karya—baik draft, menunggu review, maupun terbit—tombol hapus otomatis dikunci supaya gambar pada karyamu tidak rusak.</li>
+							<li>Jika sebuah gambar masih dipakai sebagai sampul (<em>thumbnail</em>) atau ilustrasi di dalam karya—baik draft, menunggu review, maupun terbit—tombol hapus otomatis dikunci supaya gambar pada karyamu tidak rusak.</li>
 						</ul>
 					</article>
 				</section>
@@ -467,7 +467,7 @@ $penalis_toc_items = array(
 					<div class="penalis-guide-section__head">
 						<span class="penalis-guide-section__eyebrow">Bagian 4</span>
 						<h2>Fitur Komunitas &amp; Berbagi Karya</h2>
-						<p>Sapa pembaca secara lebih akrab dan bagikan karyamu ke media sosial dengan tampilan yang estetik.</p>
+						<p>Bagikan kalimatmu hari ini dan bagikan karyamu ke media sosial dengan tampilan yang estetik.</p>
 					</div>
 
 					<?php if ( $penalis_quote_enabled ) : ?>
@@ -480,7 +480,7 @@ $penalis_toc_items = array(
 								</button>
 							</div>
 
-							<p><strong>#KalimatHariIni</strong> adalah catatan singkat yang bisa kamu tulis langsung dari halaman <em>Ringkasan</em> untuk menyapa sesama penulis dan pembaca.</p>
+							<p><strong>#KalimatHariIni</strong> adalah catatan singkat yang bisa kamu tulis langsung dari halaman <em>Ringkasan</em> untuk membagikan kalimatmu hari ini kepada sesama penulis dan pembaca.</p>
 							<ul class="penalis-guide-list">
 								<li>Panjang maksimal <strong><?php echo esc_html( (string) $penalis_quote_max_length ); ?> karakter</strong> (maksimal <?php echo esc_html( (string) $penalis_quote_max_lines ); ?> baris).</li>
 								<li>Setiap kalimat tampil selama <strong><?php echo esc_html( (string) $penalis_quote_ttl_hours ); ?> jam</strong> di halaman profil publikmu dan di halaman <a href="<?php echo esc_url( $penalis_daily_quotes_url ); ?>">#KalimatHariIni</a>, lalu hilang otomatis tanpa riwayat permanen.</li>
@@ -530,9 +530,9 @@ $penalis_toc_items = array(
 						</div>
 
 						<ol class="penalis-guide-steps">
-							<li>Buka menu <strong>Pengaturan</strong> di dashboard lalu gulir ke bagian <strong>Ubah Password</strong>.</li>
+							<li>Buka menu <strong>Pengaturan</strong> di dashboard lalu gulir ke bagian <strong>Ganti Password</strong>.</li>
 							<li>Masukkan <strong>Password Saat Ini</strong>, lalu ketik <strong>Password Baru</strong> minimal <strong><?php echo esc_html( (string) $penalis_min_password ); ?> karakter</strong> beserta konfirmasinya.</li>
-							<li>Klik simpan. Demi keamanan, perangkat lain yang sedang login dengan akunmu akan otomatis dikeluarkan, sementara browser yang sedang kamu pakai tetap masuk tanpa terputus.</li>
+							<li>Klik <strong>Ganti Password</strong>. Demi keamanan, perangkat lain yang sedang login dengan akunmu akan otomatis dikeluarkan, sementara browser yang sedang kamu pakai tetap masuk tanpa terputus.</li>
 						</ol>
 					</article>
 
@@ -548,7 +548,7 @@ $penalis_toc_items = array(
 						<ol class="penalis-guide-steps">
 							<li>Buka halaman <a href="<?php echo esc_url( $penalis_forgot_url ); ?>">Lupa Password</a> (atau klik <strong>Lupa Password?</strong> di bawah tombol login dashboard).</li>
 							<li>Masukkan <strong>alamat email</strong> yang terdaftar pada akunmu (bukan username), lalu kirim permintaan.</li>
-							<li>Buka email dari Penalis dan klik tautan <strong>Atur Ulang Password</strong>.</li>
+							<li>Buka email dari Penalis dan klik tautan <strong>Atur Password Baru</strong>.</li>
 							<li>Masukkan password baru minimal <?php echo esc_html( (string) $penalis_min_password ); ?> karakter, simpan, lalu login kembali dengan password barumu.</li>
 						</ol>
 
@@ -614,21 +614,21 @@ $penalis_toc_items = array(
 						<details class="penalis-guide-faq" id="faq-akun-lama" data-guide-item data-keywords="kontributor lama pernah kirim karya akun lama daftar ulang">
 							<summary>Saya dulu pernah mengirim karya di Penalis sebelum ada dashboard. Apakah harus daftar baru?</summary>
 							<div class="penalis-guide-faq__body">
-								<p>Tidak perlu daftar akun baru. Gunakan menu <a href="<?php echo esc_url( $penalis_activate_url ); ?>">Aktifkan Akun Kontributor</a> dan masukkan email lamamu agar karya-karya yang dulu sudah terbit tetap terhubung ke profil yang sama.</p>
+								<p>Tidak perlu daftar akun baru. Gunakan menu <a href="<?php echo esc_url( $penalis_activate_url ); ?>">Aktifkan Akun Kontributor</a> dan masukkan email yang kamu gunakan saat dulu mengirim karya agar karya-karya yang dulu sudah terbit tetap terhubung ke profil yang sama.</p>
 							</div>
 						</details>
 
 						<details class="penalis-guide-faq" id="faq-edit-terbit" data-guide-item data-keywords="tidak bisa edit karya terbit menunggu review terkunci read only salah ketik typo">
 							<summary>Kenapa karya yang sedang Menunggu Review atau sudah Terbit tidak bisa saya edit?</summary>
 							<div class="penalis-guide-faq__body">
-								<p>Saat berstatus <strong>Menunggu Review</strong>, naskah dikunci sementara agar isi yang sedang dibaca Senator tidak berubah di tengah proses kurasi. Untuk karya yang sudah <strong>Terbit</strong>, perubahan dilakukan oleh Senator demi menjaga keutuhan arsip publik—jika ada salah ketik (<em>typo</em>) penting yang perlu diperbaiki, silakan hubungi Senator lewat halaman <a href="<?php echo esc_url( $penalis_contact_url ); ?>">Kontak</a>.</p>
+								<p>Saat berstatus <strong>Menunggu Review</strong>, naskah dikunci sementara agar isi yang sedang dibaca Senator tidak berubah di tengah proses kurasi. Untuk karya yang sudah <strong>Terbit</strong>, perubahan dilakukan oleh Senator demi menjaga keutuhan arsip publik—jika ada salah ketik (<em>typo</em>) penting yang perlu diperbaiki, silakan meminta bantuan edit ke Senator lewat halaman <a href="<?php echo esc_url( $penalis_contact_url ); ?>">Kontak</a>.</p>
 							</div>
 						</details>
 
 						<details class="penalis-guide-faq" id="faq-hapus-media" data-guide-item data-keywords="gambar media tidak bisa dihapus dipakai terkunci">
 							<summary>Kenapa ada gambar di menu Media yang tombol hapusnya tidak aktif?</summary>
 							<div class="penalis-guide-faq__body">
-								<p>Gambar tersebut masih terpasang sebagai <em>featured image</em> atau ilustrasi di salah satu karyamu. Lepaskan terlebih dahulu gambar dari karya terkait (jika masih berupa draft) sebelum menghapusnya dari Media. Gambar pada karya yang sudah terbit memang dilindungi agar tidak meninggalkan kotak kosong di artikel.</p>
+								<p>Gambar tersebut masih terpasang sebagai <em>thumbnail</em> atau ilustrasi di salah satu karyamu. Lepaskan terlebih dahulu gambar dari karya terkait (jika masih berupa draft) sebelum menghapusnya dari Media. Gambar pada karya yang sudah terbit memang dilindungi agar tidak meninggalkan kotak kosong di artikel.</p>
 							</div>
 						</details>
 
