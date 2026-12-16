@@ -1,6 +1,6 @@
 {
   "name": "penalis-platform",
-  "version": "2.15.0",
+  "version": "2.16.0",
   "private": true,
   "description": "Curated publishing workflow and React writing dashboard for the Penalis literary community on WordPress.",
   "type": "module",

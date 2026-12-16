@@ -4,7 +4,7 @@ Tags: writing, dashboard, editorial, publishing, community
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 2.15.0
+Stable tag: 2.16.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,11 @@ by MIME type and by inspecting the image header (`getimagesize()`), so SVG and
 renamed executable files are rejected.
 
 == Changelog ==
+
+= 2.16.0 =
+* Feature: Display clickable writer Instagram links (when set) on the wp-admin Review Karya Tulis list and detail screens as well as the Dashboard Senator Review Karya queue and reader detail screens.
+* API: Expose reviewer-only `authorInstagram` and `authorInstagramUrl` fields in `GET /penalis/v1/review/queue` and `GET /penalis/v1/articles/{id}`, backed by a shared `Penalis_Account_Status::instagram_url()` helper.
+* Improvement: Separate author identity and submission cycle/date into distinct lines in the Dashboard Senator review reader header.
 
 = 2.15.0 =
 * Security: Enforce least-privilege writer capabilities and upgrade rate limiting to an atomic hybrid limiter (persistent object cache with MySQL GET_LOCK fallback).
