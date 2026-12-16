@@ -633,7 +633,8 @@ $html_inline_digits = Penalis_Email_Template::render( 'Nomor referensi 123456 bu
 penalis_assert( false === strpos( $html_inline_digits, 'user-select:all' ), 'Inline six-digit numbers inside prose are not promoted to an OTP box.' );
 
 // 2. Penalis_Email_Settings registry & capabilities
-penalis_same( 17, count( Penalis_Email_Settings::get_registry() ), 'There are exactly 17 configurable email templates in the registry.' );
+penalis_same( 18, count( Penalis_Email_Settings::get_registry() ), 'There are exactly 18 configurable email templates in the registry.' );
+penalis_assert( isset( Penalis_Email_Settings::get_registry()['password_change'] ), 'The security password_change template is registered.' );
 
 $admin_user  = new WP_User( 100, array( 'administrator' ) );
 $editor_user = new WP_User( 101, array( 'editor' ) );

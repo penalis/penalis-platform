@@ -67,7 +67,8 @@ final class Penalis_Email_Template {
 	 */
 	private static function get_action_label( $url ) {
 		$labels = array(
-			'penalis_reset' => 'Atur Password Baru',
+			'penalis_reset'  => 'Atur Password Baru',
+			'penalis_forgot' => 'Reset Password',
 		);
 		$query  = wp_parse_url( $url, PHP_URL_QUERY );
 		parse_str( (string) $query, $parameters );

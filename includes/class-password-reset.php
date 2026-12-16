@@ -172,6 +172,8 @@ final class Penalis_Password_Reset {
 
 		Penalis_Rate_Limiter::clear( 'password_forgot_account', $user->user_email );
 
+		Penalis_Emails::send_password_change_notice( (int) $user->ID );
+
 		return array(
 			'message' => 'Password kamu telah diperbarui. Silakan login dengan password baru.',
 		);

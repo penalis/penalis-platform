@@ -621,6 +621,8 @@ final class Penalis_Email_Log_Admin {
 			'{link_review_admin}'   => admin_url( 'admin.php?page=penalis-review' ),
 			'{link_trash_admin}'    => admin_url( 'admin.php?page=penalis-trash' ),
 			'{link_reset_password}' => home_url( '/contoh-link-reset/' ),
+			'{link_lupa_password}'  => Penalis_Dashboard::dashboard_url( array( 'penalis_forgot' => '1' ) ),
+			'{waktu_perubahan}'     => Penalis_Emails::format_change_timestamp( time() ),
 			'{link_aktivasi}'       => home_url( '/contoh-link-aktivasi/' ),
 		);
 

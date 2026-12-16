@@ -92,6 +92,55 @@ final class Penalis_Emails {
 	}
 
 	/**
+	 * Format a timestamp in the site timezone with its short timezone label.
+	 *
+	 * @param int $timestamp Optional Unix timestamp; defaults to current time.
+	 * @return string
+	 */
+	public static function format_change_timestamp( $timestamp = 0 ) {
+		$ts      = (int) $timestamp > 0 ? (int) $timestamp : time();
+		$tz_meta = Penalis_Datetime::site_timezone_payload( $ts );
+		$date    = Penalis_Datetime::format( $ts, 'j M Y, H:i' );
+		$label   = isset( $tz_meta['label'] ) ? trim( (string) $tz_meta['label'] ) : '';
+
+		if ( '' !== $date && '' !== $label ) {
+			return $date . ' ' . $label;
+		}
+
+		return $date;
+	}
+
+	/**
+	 * Notify the user after their password has been changed or reset.
+	 *
+	 * Never include the old or new password in the message.
+	 *
+	 * @param int $user_id   User ID.
+	 * @param int $timestamp Optional Unix timestamp of the change.
+	 * @return bool Whether wp_mail accepted the message.
+	 */
+	public static function send_password_change_notice( $user_id, $timestamp = 0 ) {
+		$user = get_userdata( (int) $user_id );
+
+		if ( ! $user || ! is_email( $user->user_email ) ) {
+			Penalis_Account_Status::record_email_failure( (int) $user_id, 'invalid_recipient' );
+			return false;
+		}
+
+		return self::send_template(
+			$user->user_email,
+			'password_change',
+			array(
+				'{nama_penulis}'       => $user->display_name,
+				'{waktu_perubahan}'    => self::format_change_timestamp( $timestamp ),
+				'{link_lupa_password}' => Penalis_Dashboard::dashboard_url( array( 'penalis_forgot' => '1' ) ),
+			),
+			(int) $user_id,
+			'password_change_notice'
+		);
+	}
+
+	/**
 	 * Notify the current address that the account login changed.
 	 *
 	 * This is the only warning the real owner receives if the rename was not

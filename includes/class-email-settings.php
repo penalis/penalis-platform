@@ -158,6 +158,22 @@ final class Penalis_Email_Settings {
 				),
 				'required_tags'   => array( '{link_reset_password}' ),
 			),
+			'password_change'           => array(
+				'title'           => 'Notifikasi Perubahan Password',
+				'description'     => 'Dikirim ke penulis setelah password akunnya berhasil diubah melalui Pengaturan atau Reset Password.',
+				'group'           => 'keamanan',
+				'default_subject' => '[{nama_situs}] Password Akun Kamu Telah Diubah',
+				'default_body'    => "Halo {nama_penulis},\n\nPassword akun {nama_situs} kamu baru saja diubah pada {waktu_perubahan}.\n\nSemua sesi di perangkat lain telah diakhiri demi keamanan akun kamu.\n\nJika kamu yang melakukan perubahan ini, tidak ada tindakan lain yang perlu dilakukan.\n\nJika bukan kamu, segera reset password akun kamu melalui tautan berikut dan hubungi admin Penalis:\n\n{link_lupa_password}",
+				'default_footer'  => 'Email ini dikirim otomatis. Kamu menerima email ini karena password akun Penalis kamu baru saja diubah. Jika bukan kamu yang melakukan perubahan ini, segera reset password akun Penalis kamu. Jika ada pertanyaan atau kendala, hubungi admin@penalis.com.',
+				'tags'            => array(
+					'{nama_penulis}'       => 'Nama tampilan penulis',
+					'{waktu_perubahan}'    => 'Waktu perubahan password (zona waktu situs)',
+					'{nama_situs}'         => 'Nama website situs',
+					'{link_lupa_password}' => 'Tautan halaman Lupa Password di dashboard',
+					'{link_dashboard}'     => 'URL halaman dashboard penulis',
+				),
+				'required_tags'   => array(),
+			),
 			'username_change'           => array(
 				'title'           => 'Notifikasi Perubahan Username',
 				'description'     => 'Dikirim ke penulis setelah username akunnya berhasil diubah di menu Pengaturan.',

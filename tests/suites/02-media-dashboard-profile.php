@@ -715,6 +715,13 @@ penalis_same( true, $GLOBALS['penalis_test_auth_cookie_set']['remember'] ?? fals
 penalis_assert( ! empty( $penalis_pw_data['nonce'] ), 'Password change returns a fresh REST nonce.' );
 penalis_assert( $penalis_pw_old_nonce !== $penalis_pw_data['nonce'], 'Returned REST nonce is bound to the newly issued auth cookie.' );
 penalis_assert( ! empty( $penalis_pw_data['logoutUrl'] ), 'Password change returns a fresh logoutUrl.' );
+penalis_same( 1, count( $GLOBALS['penalis_test_mail'] ), 'Password change sends one security notification email.' );
+penalis_same( 'user37@example.com', $GLOBALS['penalis_test_mail'][0][0], 'The password change notice goes to the writer email.' );
+penalis_assert( false !== strpos( $GLOBALS['penalis_test_mail'][0][1], 'Password Akun Kamu Telah Diubah' ), 'The password change notice uses the security subject.' );
+penalis_assert( false !== strpos( $GLOBALS['penalis_test_mail'][0][2], 'penalis_forgot=1' ), 'The password change notice links to the forgot-password screen.' );
+penalis_assert( false !== strpos( $GLOBALS['penalis_test_mail'][0][2], '>Reset Password</a>' ), 'The forgot-password link renders with an explicit Reset Password button.' );
+penalis_assert( false === strpos( $GLOBALS['penalis_test_mail'][0][2], 'KaryaBaruPenalis#2026' ), 'The password change notice never leaks the new password.' );
+penalis_assert( false === strpos( $GLOBALS['penalis_test_mail'][0][2], 'correct' ), 'The password change notice never leaks the current password.' );
 
 // A custom pen name must survive a rename.
 penalis_reset();
@@ -886,6 +893,24 @@ penalis_same( Penalis_Password_Reset::GENERIC_MESSAGE, $result['message'], 'An u
 penalis_same( array(), $GLOBALS['penalis_test_reset_key_users'], 'An unknown email issues no reset key.' );
 penalis_same( array(), $GLOBALS['penalis_test_mail'], 'An unknown email sends no email.' );
 
+penalis_reset();
+penalis_make_writer( 51 );
+$GLOBALS['penalis_test_users'][51]->user_login = 'penulis_reset_ok';
+$GLOBALS['penalis_test_users'][51]->user_email = 'reset51@example.com';
+$penalis_reset_res = Penalis_Password_Reset::reset(
+	array(
+		'key'      => 'test-reset-key',
+		'login'    => 'penulis_reset_ok',
+		'password' => 'ResetBaruPenalis#2026',
+	)
+);
+penalis_assert( ! is_wp_error( $penalis_reset_res ), 'Completing a valid password reset succeeds.' );
+penalis_assert( ! empty( $GLOBALS['penalis_test_sessions_destroyed'] ), 'Completing a password reset destroys existing sessions.' );
+penalis_same( 1, count( $GLOBALS['penalis_test_mail'] ), 'Completing a password reset sends one confirmation email.' );
+penalis_same( 'reset51@example.com', $GLOBALS['penalis_test_mail'][0][0], 'The reset confirmation goes to the account email.' );
+penalis_assert( false !== strpos( $GLOBALS['penalis_test_mail'][0][2], 'Password akun' ), 'The reset confirmation renders the password_change template.' );
+penalis_assert( false === strpos( $GLOBALS['penalis_test_mail'][0][2], 'ResetBaruPenalis#2026' ), 'The reset confirmation never includes the new password.' );
+
 /* -------------------------------------------------------------------------
  * Branded transactional emails
  * ---------------------------------------------------------------------- */
@@ -946,6 +971,14 @@ $GLOBALS['penalis_test_users'][95]->user_email = 'old@example.com';
 $GLOBALS['penalis_test_users'][95]->display_name = 'Penulis Uji';
 penalis_assert( Penalis_Emails::send_email_change_notice( 95, 'old@example.com', 'new@example.com' ), 'Email change security notice is accepted.' );
 penalis_assert( false !== strpos( $GLOBALS['penalis_test_mail'][0][2], 'Alamat email akun Penalis kamu baru saja diubah' ), 'Email change notice has security-specific footer copy.' );
+
+penalis_reset();
+$GLOBALS['penalis_test_users'][97] = new WP_User( 97 );
+$GLOBALS['penalis_test_users'][97]->user_email = 'writer@example.com';
+$GLOBALS['penalis_test_users'][97]->display_name = 'Penulis Uji';
+penalis_assert( Penalis_Emails::send_password_change_notice( 97, 1765850400 ), 'Password change security notice is accepted.' );
+penalis_assert( false !== strpos( $GLOBALS['penalis_test_mail'][0][2], 'password akun Penalis kamu baru saja diubah' ), 'Password change notice has security-specific footer copy.' );
+penalis_assert( false !== strpos( $GLOBALS['penalis_test_mail'][0][2], '>Reset Password</a>' ), 'Password change notice renders the Reset Password CTA button.' );
 
 penalis_reset();
 $GLOBALS['penalis_test_users'][96] = new WP_User( 96 );
