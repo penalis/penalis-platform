@@ -73,7 +73,11 @@ penalis-platform/
 │   ├── class-admin-dashboard-widget.php  Penalis Platform — Ringkasan Editorial widget for `/wp-admin/index.php`
 │   ├── class-admin-overview.php          Penalis → Ringkasan overview screen
 │   ├── class-admin-writers.php           Penalis → Penulis Penalis screen, Users status column, and account actions
-│   ├── class-settings.php                Penalis → Pengaturan centralized settings screen (7 categories)
+│   ├── class-settings.php                Penalis → Pengaturan shell, tab registry, shared helpers, and handler facade (7 categories)
+│   ├── class-settings-account.php        Penalis → Pengaturan → Akun & Pendaftaran (registration switch & legacy avatar migration)
+│   ├── class-settings-article-display.php Penalis → Pengaturan → Tampilan Artikel (TOC, Views, and default thumbnail settings)
+│   ├── class-settings-security.php       Penalis → Pengaturan → Keamanan & Batas (dashboard Turnstile CAPTCHA & rate limits)
+│   ├── class-settings-data.php           Penalis → Pengaturan → Data, Cache & Log (uninstall data removal opt-in)
 │   ├── class-settings-panels.php         Secondary settings tab renderers and save/reset/cache-purge handlers
 │   ├── class-analytics.php               Eight-week submission/review trend metrics for the Ringkasan screen
 │   ├── class-email-settings.php          Penalis → Pengaturan Email customizable transactional email registry & admin console
