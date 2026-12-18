@@ -127,9 +127,10 @@ authentication store.
   **Kalimat Hari Ini** (active 24-hour quote moderation), **Penulis Penalis**
   (writer account curation and **Senator Penalis** marking for active writers
   and legacy contributors), **Log Email** (transactional delivery log, preview,
-  and resend), tabbed **Pengaturan** (**Keamanan**, **Pendaftaran**, **Batas
-  Percobaan**, **Foto Profil**, **Thumbnail**, **Views**, **Table of Contents**,
-  **Email**, and **Data**), plus a **Penalis Platform — Ringkasan Editorial**
+  and resend with confirmation), tabbed **Pengaturan** (**Umum & Halaman**,
+  **Akun & Pendaftaran**, **Editorial & Komunitas**, **Tampilan Artikel**,
+  **Email**, **Keamanan & Batas**, and **Data, Cache & Log**), plus a
+  **Penalis Platform — Ringkasan Editorial**
   WP Dashboard widget on `/wp-admin/index.php`.
 
 ---

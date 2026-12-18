@@ -4,7 +4,7 @@ Tags: writing, dashboard, editorial, publishing, community
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 2.16.0
+Stable tag: 2.17.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,12 @@ by MIME type and by inspecting the image header (`getimagesize()`), so SVG and
 renamed executable files are rejected.
 
 == Changelog ==
+
+= 2.17.0 =
+* Add customizable password change emails for account holders and notify the site administrator when privileged staff change or reset their password.
+* Improve Log Email with a confirmation dialog before resending and clearer delivery history for resent emails.
+* Clarify writer guide instructions for login, profiles, draft submission, and media.
+* Split the WordPress admin screens and settings tabs into focused modules behind their existing interfaces.
 
 = 2.16.0 =
 * Feature: Display clickable writer Instagram links (when set) on the wp-admin Review Karya Tulis list and detail screens as well as the Dashboard Senator Review Karya queue and reader detail screens.

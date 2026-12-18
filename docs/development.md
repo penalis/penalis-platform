@@ -225,7 +225,8 @@ option against `PENALIS_PLATFORM_VERSION` to run non-destructive upgrades.
   - Frontend quality gate (`npm run check`) and `build/manifest.json` verification.
 - **`.github/workflows/release.yml`** runs automatically when a `v*` tag (for
   example `v1.0.0`) is pushed:
-  1. Verifies that the git tag matches `penalis-platform.php` and `readme.txt`.
+  1. Verifies that the git tag matches the plugin header and constant in
+     `penalis-platform.php`, the stable tag in `readme.txt`, and `package.json`.
   2. Runs `composer lint`, `composer test`, and `npm run check`.
   3. Packages only production runtime files (`penalis-platform.php`,
      `uninstall.php`, `readme.txt`, `license.txt`, `assets/`, `includes/`,
@@ -259,15 +260,13 @@ Use this checklist to verify a deployment on a staging or local WordPress site:
      **Review Karya Tulis**, **Karya Terhapus**, **Kalimat Hari Ini**,
      **Penulis Penalis**, **Log Email**, and **Pengaturan** (administrators
      only).
-   - Open **Penalis → Pengaturan** and confirm all nine tabs render in order:
-     `Keamanan`, `Pendaftaran`, `Batas Percobaan`, `Foto Profil` (media picker
-     and legacy One User Avatar backup status), `Thumbnail` (default featured
-     image picker), `Views` (dedup/staff settings and PVC migration status),
-     `Table of Contents` (TOC configuration and LuckyWP TOC transition status),
-     `Email` (template editor with its group tabs), and `Data` (opt-in uninstall
-     guard). The retired `?page=penalis-email-settings` URL must redirect to the
-     Email tab.
-   - Open **Penalis → Pengaturan → Keamanan**, switch the dashboard CAPTCHA to
+   - Open **Penalis → Pengaturan** and confirm all seven tabs render in order.
+     **Pengaturan Utama** contains `Umum & Halaman`, `Akun & Pendaftaran`,
+     `Editorial & Komunitas`, `Tampilan Artikel`, and `Email`.
+     **Sensitif & Sistem** contains `Keamanan & Batas` and `Data, Cache & Log`.
+     The retired `?page=penalis-email-settings` URL must redirect to the Email
+     tab.
+   - Open **Penalis → Pengaturan → Keamanan & Batas**, switch the dashboard CAPTCHA to
      `Nonaktif sementara`, then confirm: the `/dashboard/` auth forms render no
      Turnstile widget and still submit; `wp-login.php` still shows the widget
      when Simple Cloudflare Turnstile protects it; the warning notice stays
