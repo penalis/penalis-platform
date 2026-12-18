@@ -69,7 +69,10 @@ penalis-platform/
 │   ├── class-revisions.php               Revision limit for drafts so autosave cannot grow the history without bound
 │   ├── class-editorial-admin.php         Penalis → Review Karya Tulis and Karya Terhapus admin screens
 │   ├── class-editorial-links.php         Shared editorial URL helpers and wp-admin/dashboard deep links
-│   ├── class-admin.php                   Penalis top-level menu, Ringkasan overview, Penulis Penalis screen, shared modal & asset helpers
+│   ├── class-admin.php                   Penalis top-level menu, capability checks, shared modal/pagination/asset helpers, and screen facade
+│   ├── class-admin-dashboard-widget.php  Penalis Platform — Ringkasan Editorial widget for `/wp-admin/index.php`
+│   ├── class-admin-overview.php          Penalis → Ringkasan overview screen
+│   ├── class-admin-writers.php           Penalis → Penulis Penalis screen, Users status column, and account actions
 │   ├── class-settings.php                Penalis → Pengaturan centralized settings screen (7 categories)
 │   ├── class-settings-panels.php         Secondary settings tab renderers and save/reset/cache-purge handlers
 │   ├── class-analytics.php               Eight-week submission/review trend metrics for the Ringkasan screen
