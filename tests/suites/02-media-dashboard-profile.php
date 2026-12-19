@@ -1064,3 +1064,70 @@ penalis_assert( false !== strpos( Penalis_Email_Template::render( 'Body', 'Subje
 penalis_assert( false !== strpos( Penalis_Email_Template::render( 'Body' ), 'kamu terdaftar sebagai penulis di platform Penalis' ), 'Fallback footer uses the approved writer-account copy.' );
 penalis_assert( false !== strpos( Penalis_Email_Template::render( 'Body' ), 'hubungi <a href="mailto:admin@penalis.com" style="color:#2873c8;">admin@penalis.com</a>.' ), 'Fallback footer renders the approved clickable support contact.' );
 
+/* ----------------------------------------------------------------------
+ * Dashboard logout URLs and global logout/profile URL filters.
+ * ---------------------------------------------------------------------- */
+
+penalis_reset();
+$GLOBALS['penalis_test_home_url'] = 'https://example.com';
+
+$penalis_logout_plain = Penalis_Dashboard::logout_url();
+penalis_assert( false !== strpos( $penalis_logout_plain, 'penalis_logout=1' ), 'Default dashboard logout URL includes penalis_logout flag.' );
+penalis_assert( false !== strpos( $penalis_logout_plain, '_wpnonce=' ), 'Default dashboard logout URL includes nonce.' );
+penalis_assert( false === strpos( $penalis_logout_plain, 'redirect_to=' ), 'Default dashboard logout URL omits redirect_to when no redirect is given.' );
+
+$penalis_logout_post = Penalis_Dashboard::logout_url( 'https://example.com/8582/bahasa-bagi-yang-membisu/' );
+penalis_assert( false !== strpos( $penalis_logout_post, 'redirect_to=' ), 'Dashboard logout URL retains same-host redirect_to.' );
+$penalis_logout_query = array();
+parse_str( (string) wp_parse_url( $penalis_logout_post, PHP_URL_QUERY ), $penalis_logout_query );
+// Note: test stub `add_query_arg()` uses `http_build_query()`, which encodes once more than WP core.
+penalis_same( 'https://example.com/8582/bahasa-bagi-yang-membisu/', rawurldecode( (string) ( $penalis_logout_query['redirect_to'] ?? '' ) ), 'Same-host redirect_to round-trips cleanly.' );
+
+$penalis_logout_evil = Penalis_Dashboard::logout_url( 'https://evil.example/phish' );
+penalis_assert( false === strpos( $penalis_logout_evil, 'redirect_to=' ), 'Dashboard logout URL drops external redirect hosts.' );
+
+$penalis_logout_proto_rel = Penalis_Dashboard::logout_url( '//evil.example/phish' );
+penalis_assert( false === strpos( $penalis_logout_proto_rel, 'redirect_to=' ), 'Dashboard logout URL drops protocol-relative redirects.' );
+
+$penalis_logout_js = Penalis_Dashboard::logout_url( 'javascript:alert(1)' );
+penalis_assert( false === strpos( $penalis_logout_js, 'redirect_to=' ), 'Dashboard logout URL drops non-http redirect schemes.' );
+
+// Filter logout_url: frontend always uses dashboard logout, even for staff.
+penalis_reset();
+$GLOBALS['penalis_test_home_url']     = 'https://example.com';
+$GLOBALS['penalis_test_is_admin']     = false;
+$GLOBALS['penalis_test_users'][201]   = new WP_User( 201, array( 'administrator' ) );
+$GLOBALS['penalis_test_users'][202]   = new WP_User( 202, array( Penalis_Roles::ROLE ) );
+$GLOBALS['penalis_test_users'][203]   = new WP_User( 203, array( 'subscriber' ) );
+$penalis_staff_logout_url             = 'https://example.com/sandikala/?action=logout&_wpnonce=abc';
+
+$GLOBALS['penalis_test_current_user'] = 201;
+$penalis_filtered_admin_front         = Penalis_Dashboard::filter_logout_url( $penalis_staff_logout_url, 'https://example.com/post/' );
+penalis_assert( false === strpos( $penalis_filtered_admin_front, 'sandikala' ), 'Frontend logout_url hides custom login slug even for administrators.' );
+penalis_assert( false !== strpos( $penalis_filtered_admin_front, 'penalis_logout=1' ), 'Frontend logout_url uses dashboard logout for administrators.' );
+
+$GLOBALS['penalis_test_current_user'] = 202;
+$penalis_filtered_writer_front        = Penalis_Dashboard::filter_logout_url( $penalis_staff_logout_url, 'https://example.com/post/' );
+penalis_assert( false === strpos( $penalis_filtered_writer_front, 'sandikala' ), 'Frontend logout_url hides custom login slug for writers.' );
+
+// Filter logout_url inside wp-admin: staff keeps original, writer/subscriber uses dashboard logout.
+$GLOBALS['penalis_test_is_admin']     = true;
+$GLOBALS['penalis_test_current_user'] = 201;
+penalis_same( $penalis_staff_logout_url, Penalis_Dashboard::filter_logout_url( $penalis_staff_logout_url ), 'wp-admin logout_url stays unchanged for administrators.' );
+
+$GLOBALS['penalis_test_current_user'] = 202;
+penalis_assert( false !== strpos( Penalis_Dashboard::filter_logout_url( $penalis_staff_logout_url ), 'penalis_logout=1' ), 'wp-admin logout_url routes writers through dashboard logout.' );
+
+$GLOBALS['penalis_test_current_user'] = 203;
+penalis_assert( false !== strpos( Penalis_Dashboard::filter_logout_url( $penalis_staff_logout_url ), 'penalis_logout=1' ), 'wp-admin logout_url routes subscribers through dashboard logout.' );
+
+// Filter edit_profile_url: non-staff routes to dashboard profile view; staff keeps wp-admin profile.
+$penalis_wp_profile_url = 'https://example.com/wp-admin/profile.php';
+penalis_same( $penalis_wp_profile_url, Penalis_Dashboard::filter_edit_profile_url( $penalis_wp_profile_url, 201 ), 'Administrator keeps wp-admin profile URL.' );
+penalis_assert( false !== strpos( Penalis_Dashboard::filter_edit_profile_url( $penalis_wp_profile_url, 202 ), 'view=profile' ), 'Writer edit_profile_url routes to dashboard profile view.' );
+penalis_assert( false !== strpos( Penalis_Dashboard::filter_edit_profile_url( $penalis_wp_profile_url, 203 ), 'view=profile' ), 'Subscriber edit_profile_url routes to dashboard profile view.' );
+$GLOBALS['penalis_test_current_user'] = 202;
+penalis_assert( false !== strpos( Penalis_Dashboard::filter_edit_profile_url( $penalis_wp_profile_url, 0 ), 'view=profile' ), 'edit_profile_url falls back to current user ID when user_id is 0.' );
+$GLOBALS['penalis_test_is_admin'] = false;
+
+

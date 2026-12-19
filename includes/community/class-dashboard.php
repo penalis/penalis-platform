@@ -27,6 +27,8 @@ final class Penalis_Dashboard {
 		add_filter( 'template_include', array( __CLASS__, 'maybe_use_dashboard_template' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'handle_login_post' ), 0 );
 		add_action( 'template_redirect', array( __CLASS__, 'handle_logout' ), 0 );
+		add_filter( 'logout_url', array( __CLASS__, 'filter_logout_url' ), 20, 2 );
+		add_filter( 'edit_profile_url', array( __CLASS__, 'filter_edit_profile_url' ), 20, 3 );
 		add_action( 'template_redirect', array( __CLASS__, 'send_private_headers' ), 1 );
 		add_action( 'template_redirect', array( __CLASS__, 'redirect_signed_in_author' ), 2 );
 		add_filter( 'script_loader_tag', array( __CLASS__, 'module_script_tag' ), 10, 3 );
@@ -196,19 +198,72 @@ final class Penalis_Dashboard {
 	/**
 	 * Dashboard logout URL.
 	 *
-	 * `wp_logout_url()` routes through wp-login.php. Writers should never see
-	 * that screen, so the dashboard handles logout itself with a nonce.
+	 * `wp_logout_url()` routes through wp-login.php (or the custom login slug).
+	 * Frontend visitors and writers should never see that URL, so the dashboard
+	 * handles logout itself with a nonce and an optional validated redirect.
 	 *
+	 * @param string $redirect Optional same-host redirect URL after logout.
 	 * @return string
 	 */
-	public static function logout_url() {
-		return add_query_arg(
-			array(
-				'penalis_logout' => '1',
-				'_wpnonce'       => wp_create_nonce( 'penalis_logout' ),
-			),
-			self::dashboard_url()
+	public static function logout_url( $redirect = '' ) {
+		$args = array(
+			'penalis_logout' => '1',
+			'_wpnonce'       => wp_create_nonce( 'penalis_logout' ),
 		);
+
+		$redirect = is_string( $redirect ) ? trim( $redirect ) : '';
+		if ( '' !== $redirect ) {
+			$safe_redirect = wp_validate_redirect( $redirect, '' );
+			if ( '' !== $safe_redirect ) {
+				$args['redirect_to'] = rawurlencode( $safe_redirect );
+			}
+		}
+
+		return add_query_arg( $args, self::dashboard_url() );
+	}
+
+	/**
+	 * Override WordPress logout URLs so the custom login slug never leaks to
+	 * frontend pages or non-staff wp-admin contexts.
+	 *
+	 * Runs at priority 20 to supersede Penalis Login's priority-10 filter.
+	 *
+	 * @param string $logout_url Original logout URL.
+	 * @param string $redirect   Optional redirect target after logout.
+	 * @return string
+	 */
+	public static function filter_logout_url( $logout_url, $redirect = '' ) {
+		if ( ! is_admin() ) {
+			return self::logout_url( (string) $redirect );
+		}
+
+		if ( is_user_logged_in() ) {
+			$user = wp_get_current_user();
+			if ( Penalis_Access_Control::is_restricted_user( $user ) || ! user_can( $user, 'edit_posts' ) ) {
+				return self::logout_url( (string) $redirect );
+			}
+		}
+
+		return $logout_url;
+	}
+
+	/**
+	 * Route non-staff profile URLs to the writer dashboard profile view.
+	 *
+	 * @param string $url     Original edit profile URL.
+	 * @param int    $user_id User ID requested (0 for current user).
+	 * @param string $scheme  URL scheme (unused).
+	 * @return string
+	 */
+	public static function filter_edit_profile_url( $url, $user_id = 0, $scheme = 'admin' ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- WordPress filter signature.
+		$target_id = (int) $user_id > 0 ? (int) $user_id : get_current_user_id();
+		$user      = $target_id > 0 ? get_userdata( $target_id ) : false;
+
+		if ( $user instanceof WP_User && ( Penalis_Access_Control::is_restricted_user( $user ) || ! user_can( $user, 'edit_posts' ) ) ) {
+			return self::dashboard_url( array( 'view' => 'profile' ) );
+		}
+
+		return $url;
 	}
 
 	/**
@@ -232,8 +287,11 @@ final class Penalis_Dashboard {
 			exit;
 		}
 
+		$raw_redirect    = isset( $_GET['redirect_to'] ) ? esc_url_raw( wp_unslash( $_GET['redirect_to'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Verified above.
+		$redirect_target = '' !== $raw_redirect ? wp_validate_redirect( $raw_redirect, self::dashboard_url() ) : self::dashboard_url();
+
 		wp_logout();
-		wp_safe_redirect( self::dashboard_url() );
+		wp_safe_redirect( $redirect_target );
 		exit;
 	}
 

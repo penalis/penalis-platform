@@ -2712,6 +2712,51 @@ if ( ! function_exists( 'wp_doing_ajax' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_validate_redirect' ) ) {
+	/**
+	 * Validate a redirect location against the stub home host.
+	 *
+	 * @param string $location     Candidate redirect location.
+	 * @param string $fallback_url Fallback URL when rejected.
+	 * @return string
+	 */
+	function wp_validate_redirect( $location, $fallback_url = '' ) {
+		$location = trim( (string) $location );
+
+		if ( '' === $location ) {
+			return (string) $fallback_url;
+		}
+
+		// Reject protocol-relative URLs and javascript: schemes.
+		if ( 0 === strpos( $location, '//' ) ) {
+			return (string) $fallback_url;
+		}
+
+		if ( 0 === strpos( $location, '/' ) ) {
+			return $location;
+		}
+
+		$parsed = wp_parse_url( $location );
+		if ( ! is_array( $parsed ) ) {
+			return (string) $fallback_url;
+		}
+
+		$scheme = isset( $parsed['scheme'] ) ? strtolower( (string) $parsed['scheme'] ) : '';
+		if ( ! in_array( $scheme, array( 'http', 'https' ), true ) ) {
+			return (string) $fallback_url;
+		}
+
+		$home_host = strtolower( (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST ) );
+		$loc_host  = isset( $parsed['host'] ) ? strtolower( (string) $parsed['host'] ) : '';
+
+		if ( '' === $loc_host || $loc_host !== $home_host ) {
+			return (string) $fallback_url;
+		}
+
+		return $location;
+	}
+}
+
 if ( ! function_exists( 'wp_safe_redirect' ) ) {
 	/**
 	 * Safe redirect stub.
