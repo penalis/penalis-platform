@@ -159,7 +159,7 @@ enforced by helpers rather than by ad-hoc `date()` calls.
 - **Never call `date_i18n()`, `mysql2date()`, `date()`, or `strtotime()` on a
   stored timestamp.** They use the server's default timezone, which is not the
   site timezone.
-- Use `Penalis_Datetime` (`includes/class-datetime.php`):
+- Use `Penalis_Datetime` (`includes/core/class-datetime.php`):
   - `Penalis_Datetime::format( $timestamp, $format )` — Unix timestamps
     (`_penalis_submitted_at`, `_penalis_reviewed_at`, review history
     `created_at`, account status log `time`). Formats with `wp_date()` in the

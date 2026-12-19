@@ -78,60 +78,20 @@ register -> verify email -> active writer -> write draft in /dashboard/ -> submi
   viewing Instagram handles) under **Penalis → Penulis Penalis** and review
   submitted articles under **Penalis → Review Karya Tulis** (with a unified
   overview at **Penalis → Ringkasan**).
-- Active writers receive the `penalis_writer` role and use `/dashboard/` for
-  overview (including a dismissible **Langkah Awal** / **Kelengkapan Profil**
-  onboarding checklist card with deep-focus links into `Profil` and the editor,
-  persisted via `_penalis_onboarding_dismissed`, the 24-hour **#KalimatHariIni**
-  social-note composer, and an optional dismissible **Event Penalis
-  Selanjutnya** announcement banner bridged from `penalis-event` when an edition
-  is open), notifications, own articles, editor, media, profile, and settings.
-- Active writers may also publish one short **#KalimatHariIni** sentence (max
-  200 characters, 3 lines, no history, 24-hour TTL) and edit it in place
-  without resetting its 24-hour expiry or bumping its `/kalimat-hari-ini/` feed
-  order, bounded silently by a rolling limit of 3 publishes/edits per 24 hours.
-  Active quotes render as social-note cards on `/author/<username>/` and in the
-  public `/kalimat-hari-ini/` showcase (`[penalis_kalimat_hari_ini]`,
-  auto-created on activation/upgrade). When a Senator deletes an active quote,
-  a deletion reason (max 300 characters, with quick-reason presets) is required
-  and the writer receives a dashboard-only `quote_removed` notification (no
-  email).
-- Visitors, writers, and Senators can generate client-side Canvas 2D
-  **Shareable Social Cards** (Instagram Story `9:16` and Feed `1:1` PNGs in
-  three themes — **Kertas**, **Senja**, **Malam** — plus in-modal link/quote
-  copy) from unified **Bagikan** triggers for writer profiles (with
-  `Karya Terbit`, `Total Views`, and `Total Likes`), active `#KalimatHariIni`
-  quotes, published articles (`dd/mm/yyyy` date format; via the single-post
-  auto-bar, `[penalis_share_article]` shortcode, author archive work cards, and
-  Dashboard **Daftar Karya**), and reader-highlighted article excerpts
-  (`article_quote` via **Sorot Kutipan Pembaca**, 15–320 chars / max 8 lines on
-  single posts, toggleable in **Penalis → Pengaturan → Tampilan Artikel**).
-- Built-in article engagement and reading utilities replace five external
-  plugins natively inside `penalis-platform`:
-  - **Post Reactions (`Penalis_Reactions`)** replaces *Posts Like Dislike* with
-    cookie-based Like/Dislike buttons integrated into the single-post bar,
-    non-destructive fallback to `pld_like_count` / `pld_dislike_count`, like
-    counts across `/dashboard/`, `/author/<username>/`, and Profile Share Cards,
-    and administrator-only manual overrides in Block Editor, Classic Editor, and
-    Quick Edit.
-  - **Post Views Counter (`Penalis_Views`)** replaces *Post Views Counter* with
-    a lightweight `{prefix}penalis_post_views` table, non-destructive `GREATEST`
-    migration from `{prefix}post_views`, cache-safe JS beacon with bot/prefetch
-    filtering, configurable cookie deduplication (`0–1440` min, default `30`),
-    optional staff exclusion, administrator overrides in Block Editor / Classic
-    Editor / Quick Edit, and an Atlas theme compatibility bridge
-    (`includes/pvc-compat.php`, `includes/pvc-compat-class.php`, and
-    `orderby=post_views` `posts_clauses`).
-  - **Table of Contents (`Penalis_Toc`)** replaces *LuckyWP Table of Contents*
-    with an auto-inserted collapsible editorial TOC on long posts (default
-    title `Table of Contents`, default collapsed, lowercase `#judul-bagian`
-    anchors, `H2`–`H4` levels, per-post editor override preserving legacy
-    `_lwptoc_settings`, `[penalis_toc]` / `[lwptoc]` shortcode support, and
-    Rank Math SEO TOC registration).
-  - **Default Featured Image (`Penalis_Default_Thumbnail`)** replaces *Default
-    Featured Image* for published `post` records, and **Legacy Avatar Backup
-    (`Penalis_Avatar`)** automatically copies `{prefix}user_avatar` and
-    `avatar_default_wp_user_avatar` into Penalis-owned storage so removing *One
-    User Avatar* never loses profile photos.
+- Active writers use `penalis_writer` accounts for writing and account tasks in
+  `/dashboard/`. The dashboard also offers the
+  [onboarding checklist](docs/architecture.md#726-writer-onboarding-checklist-onboardingcardtsx-onboardingts-post-accountonboardingdismiss)
+  and the [optional event announcement](docs/architecture.md#724-optional-penalis-event-bridge-penalis_dashboardopen_event_announcement-openeventbannertsx).
+- [#KalimatHariIni](docs/architecture.md#719-ephemeral-kalimathariini-penalis_daily_quotes)
+  gives active writers an expiring social note and Senators a moderation flow.
+- [Shareable Social Cards](docs/architecture.md#720-shareable-social-cards-penalis_article_share-srclibsharecardts)
+  serve profiles, quotes, articles, and reader-selected excerpts.
+- The built-in reading and engagement utilities cover
+  [views](docs/architecture.md#76-built-in-post-views-counter-penalis_views--atlas-compatibility),
+  [reactions](docs/architecture.md#721-built-in-post-reactions-penalis_reactions),
+  [table of contents](docs/architecture.md#722-built-in-table-of-contents-penalis_toc),
+  [featured image fallback](docs/architecture.md#723-built-in-default-featured-image-penalis_default_thumbnail),
+  and [avatar storage and legacy migration](docs/architecture.md#73-standalone-avatar-storage).
 - Staff — administrators and editors, called **Senator** in user-facing copy —
   may also open `/dashboard/` in a curation mode: the REST account guard accepts
   `edit_others_posts`, the shell renders **Dashboard Senator** with a role chip,
@@ -181,38 +141,17 @@ register -> verify email -> active writer -> write draft in /dashboard/ -> submi
 
 ## 4. Domain model summary
 
-Full details and storage tables live in
-[`docs/architecture.md`](docs/architecture.md).
-
 ### 4.1 Account statuses (`Penalis_Account_Status`, `Penalis_Policy`)
 
-| Status | Meaning | Can Sign In? | Can Write? |
-| --- | --- | --- | --- |
-| `pending_verification` | Registered, email unconfirmed | Yes (status view) | No |
-| `active` (+ access flag `1`) | Verified active writer (`penalis_writer`) | Yes | Yes |
-| `suspended` | Access revoked by administrator | No (sessions destroyed) | No |
-| Legacy (no status meta) | Pre-plugin contributor without password | No (unless access flag `1`) | No |
-
-Allowed transitions:
-- `pending_verification` -> `active`, `suspended`
-- `active` -> `suspended`
-- `suspended` -> `active`
-- Legacy conversion (`convert_legacy()`) -> `pending_verification` or `active` (self-service email activation and administrator `legacy_vouch` convert directly to `active`).
+Use the [account lifecycle model](docs/architecture.md#3-account-lifecycle-model)
+for status transitions, sign-in eligibility, and legacy conversion.
 
 ### 4.2 Editorial workflow (`Penalis_Editorial_Policy`, `Penalis_Editorial_Workflow`)
 
-WordPress post statuses stay `draft`, `pending`, and `publish`. The Penalis
-editorial state lives in `_penalis_editorial_state` and is reconciled against
-`post_status` via `Penalis_Editorial_Policy::effective_state()`:
-
-| Action | Actor | Transition | Feedback |
-| --- | --- | --- | --- |
-| `submit` | Article owner (`active` writer) | `draft` -> `pending_review` (`pending`) | Optional writer note (max 1,000 chars) |
-| `resubmit` | Article owner (`active` writer) | `changes_requested` -> `pending_review` (`pending`) | Optional writer note (max 1,000 chars); clears active reviewer feedback |
-| `approve` | Reviewer (administrator or editor) | `pending_review` -> `published` (`publish`) | Optional |
-| `request_changes` | Reviewer (administrator or editor) | `pending_review` -> `changes_requested` (`draft`) | **Required** |
-| `reject` | Reviewer (administrator or editor) | `pending_review` -> `rejected` (`draft`) | **Required** |
-| `reopen` | Reviewer (administrator or editor) | `rejected` -> `changes_requested` (`draft`) | Optional |
+Use the [editorial state mapping](docs/architecture.md#41-editorial-states--post-status-mapping)
+and [transition table](docs/architecture.md#42-transition-rules--invariants).
+`Penalis_Editorial_Policy::effective_state()` reconciles editorial state with
+the WordPress post status.
 
 Invariants that must never be broken:
 - Only a reviewer `approve` action (`edit_others_posts`, held by administrators
@@ -234,89 +173,47 @@ Invariants that must never be broken:
 ## 5. Architecture & file map
 
 ```text
-penalis-platform.php        Plugin header, constants, Penalis_ autoloader, activation hooks
+penalis-platform.php        Plugin header, constants, autoloader registration, activation hooks
 uninstall.php               Opt-in cleanup only
-includes/                   PHP classes (Penalis_ prefix, one concern per file: modular REST controllers `class-rest-*-controller.php` + `class-rest-serializers.php` behind `class-rest-api.php`, hybrid atomic `class-rate-limiter.php`, PVC compat shims `pvc-compat.php` & `pvc-compat-class.php`)
-assets/css/admin.css          Shared wp-admin stylesheet (Ringkasan, Review Karya Tulis, Penulis Penalis, Pengaturan Email, Pengaturan)
-assets/css/author-archive.css Public author archive stylesheet (.penalis-author-archive-root)
-assets/css/writer-guide.css   Public writer guide stylesheet (.penalis-guide-root)
-assets/css/article-share.css  Public single-post reactions + share bar & [penalis_share_article] stylesheet
-assets/css/toc.css            Public single-post Table of Contents stylesheet (.penalis-toc)
-assets/images/                Official brand assets (logo.png, icon.png) embedded in Canvas share cards
-assets/js/admin-review.js     Confirmation modals (createModalController) and inline validation for wp-admin actions
-assets/js/admin-reactions-*.js Administrator Block Editor & Quick Edit Like/Dislike override scripts
-assets/js/admin-views-*.js    Administrator Block Editor & Quick Edit Views override scripts
-assets/js/editor-toc.js       Block Editor sidebar per-post Table of Contents disable toggle
-assets/js/author-archive.js   Profile URL copy-to-clipboard, bio collapse toggle, and stale quote expiry guard for author archives
-assets/js/writer-guide.js     Instant topic search, sticky TOC scrollspy, anchor copy, and FAQ hash opener for /panduan/
-assets/js/post-reactions.js   Public single-post Like/Dislike interaction controller
-assets/js/post-views.js       Cache-safe public single-post view beacon
-assets/js/toc.js              Public single-post Table of Contents collapse toggle & smooth scroll
-templates/dashboard.php       Minimal theme wrapper for [penalis_dashboard]
-templates/authors.php         Minimal theme wrapper for [penalis_authors]
-templates/daily-quotes.php    Minimal theme wrapper for [penalis_kalimat_hari_ini]
-templates/writer-guide.php    Minimal theme wrapper for [penalis_panduan]
-templates/writer-guide-content.php Server-rendered writer guide body with live Penalis_Config values
-templates/author-archive.php  Server-rendered profile & works archive template (penalis-author-archive.php override)
-src/                        React SPAs & share-card module (app/, authors/, quotes/, share-card/, components/, features/ [incl. modularized editor/], lib/ [incl. modularized share-card/ behind shareCard.ts barrel], styles/)
-                            styles/: tokens.css, main.css (@import index), section files (incl. share-card.css)
-build/                      Generated Vite output and manifest.json (gitignored)
-tests/                      Plain-PHP unit/workflow tests (run-tests.php) and WP stubs (wp-stubs.php)
-docs/                       Developer documentation (architecture, rest-api, security, development)
+includes/                   PHP classes (Penalis_ prefix, one concern per file) and compatibility shims
+includes/autoload.php       Static class map shared by the plugin and PHP test runner
+includes/account/           Account access, registration, verification, recovery, and identity changes
+includes/admin/             WordPress admin menus, dashboard widget, curation screens, and analytics
+includes/blog-utils/        Views, PVC compatibility, reactions, TOC, avatars, and featured image fallback
+includes/community/         Writer dashboard, author pages, daily quotes, writer guide, and article sharing
+includes/core/              Plugin lifecycle, configuration, policies, roles, dates, and rate limiting
+includes/editorial/         Editorial workflow, notifications, article takedowns, revisions, and media usage
+includes/email/             Transactional email delivery, templates, settings, and logs
+includes/rest/              REST API facade, route controllers, and serializers
+includes/settings/          Site settings shell, panels, and save handlers
+assets/                     Standalone WordPress assets
+templates/                  WordPress wrappers and server-rendered pages
+src/                        React entry points, shared modules, and share-card entry point
+build/                      Generated Vite assets and manifest (gitignored)
+tests/                      Plain-PHP suites, runner, and WordPress stubs
+docs/                       Developer documentation
 readme.txt                  WordPress plugin readme and changelog
 ```
 
-- **Admin screens (`wp-admin`):** Top-level menu **Penalis**
-  (`admin.php?page=penalis-platform`) with submenus **Ringkasan**
-  (`penalis-platform`), **Review Karya Tulis** (`penalis-review`), **Karya
-  Terhapus** (`penalis-trashed`), **Kalimat Hari Ini** (`penalis-quotes`),
-  **Penulis Penalis** (`penalis-writers`), **Log Email** (`penalis-email-log`),
-  and **Pengaturan** (`penalis-settings`, administrators only). **Pengaturan**
-  uses a 2-column vertical sidebar divided into two groups — **Pengaturan
-  Utama** (`Umum & Halaman`, `Akun & Pendaftaran`, `Editorial & Komunitas`,
-  `Tampilan Artikel`, `Email`) and **Sensitif & Sistem** (`Keamanan & Batas`,
-  `Data, Cache & Log`, each carrying a sensitive-settings warning banner and
-  reset-to-default actions), with backward-compatible tab aliases (`captcha`,
-  `rate-limit`, `avatar`, `thumbnail`, `views`, `toc`) and centralized storage
-  in `Penalis_Config` (`includes/class-config.php`) and
-  `Penalis_Settings_Panels` (`includes/class-settings-panels.php`). Every new
-  site-wide setting belongs there as a panel in `Penalis_Settings::tabs()`,
-  never bolted onto a curation screen. All admin styles live in
-  `assets/css/admin.css` and confirmation dialog logic in
-  `assets/js/admin-review.js` (`createModalController()`) — do not inline large
-  CSS or JS blocks inside PHP classes. Use
+See the [repository structure](docs/architecture.md#2-repository-structure)
+for the asset, template, and source file map.
+
+- **Admin screens:** Use the [wp-admin screen reference](docs/architecture.md#5-wordpress-admin-console)
+  for menu slugs and capabilities. Add site-wide settings through
+  [`Penalis_Settings::tabs()`](includes/settings/class-settings.php) and use
+  [`Penalis_Config`](includes/core/class-config.php) for shared configuration.
+  Keep admin styles in `assets/css/admin.css` and confirmation logic in
+  `assets/js/admin-review.js` (`createModalController()`). Use
   `Penalis_Admin::render_confirm_modal()`, `format_menu_label()`, and
-  `resolve_asset_meta()` for shared admin UI patterns.
-- **Frontend styling:** `src/styles/tokens.css` is the single source of design
-  tokens. `main.css` is only an `@import` index that loads the section files
-  (`base`, `layout`, `components`, `forms`, `articles`, `editor`, `media`,
-  `overlays`, `responsive`, `features`, `notifications`, `share-card`) in
-  cascade order; `src/authors/authors.css` and `src/quotes/quotes.css` are the
-  separate public-directory stylesheets and import the same tokens (and
-  `quotes.css` also `@import`s `../styles/share-card.css`). Vite inlines those
-  CSS `@import`s into **one**
-  stylesheet per entry. Never import a shared CSS file from a TSX entry: Vite
-  then emits a separate CSS chunk that `enqueue_vite_entry()` cannot enqueue
-  because it only reads each entry's `css` array from `build/manifest.json`.
-  `src/share-card/author-archive.ts` is a lightweight vanilla-TS Vite entry
-  (zero React) that reuses `src/lib/shareCard.ts` on public author archives and
-  single posts. `assets/css/admin.css` stays a standalone wp-admin stylesheet
-  with its own shared pill/avatar primitives, `assets/css/author-archive.css` +
-  `assets/js/author-archive.js` are enqueued directly by `Penalis_Author_Archive`,
-  `assets/css/article-share.css` is enqueued directly by `Penalis_Article_Share`
-  (and `Penalis_Reactions`), `assets/css/writer-guide.css` is enqueued by
-  `Penalis_Writer_Guide`, and `assets/css/toc.css` + `assets/js/toc.js` are
-  enqueued by `Penalis_Toc` only on articles that render a Table of Contents.
-  All frontend surfaces support dual Light/Dark mode via `html[data-theme="dark"]`
-  overrides (separating solid button hover tokens `--penalis-accent-hover`,
-  `--penalis-senator-hover`, and `--penalis-danger-solid*` from light-on-dark
-  text accents `--penalis-accent-strong` and `--penalis-senator-strong`).
+  `resolve_asset_meta()` for shared admin UI.
+- **Frontend styling:** Follow the
+  [frontend CSS architecture](docs/architecture.md#77-frontend-css-architecture).
+  Use CSS `@import` inside the entry stylesheet for shared CSS. WordPress
+  enqueues the CSS listed for each entry in the Vite manifest.
 - **Shared PHP helpers (reuse instead of duplicating):**
-  - **Vite & SPA mounting (`Penalis_Dashboard`):** `enqueue_vite_entry()`,
-    `ensure_same_origin_url()`, `format_module_script_tag()`,
-    `resolve_bundled_template()`, `render_spa_mount()`, and `brand_assets()` are
-    shared by `Penalis_Dashboard`, `Penalis_Authors`, `Penalis_Daily_Quotes`,
-    `Penalis_Author_Archive`, and `Penalis_Article_Share`.
+  - **Vite & SPA mounting:** Reuse the
+    [manifest and asset helpers](docs/architecture.md#71-vite-instead-of-wordpressscripts)
+    on `Penalis_Dashboard`.
   - **Clean article excerpts (`Penalis_Article_Share`):** Use
     `Penalis_Article_Share::clean_excerpt()` whenever producing plain-text post
     excerpts (single-post share payloads, author archive cards, and REST article
@@ -362,7 +259,7 @@ readme.txt                  WordPress plugin readme and changelog
   - Use `syncSessionCredentials()` in `src/lib/bootstrap.ts` whenever an
     authenticated endpoint rotates session cookies and returns fresh `nonce` /
     `logoutUrl` values, and use `useToast()` (`src/components/Toast.tsx`,
-    4-tone Loading Toast with circular countdown ring) for one-line dashboard
+    Loading Toast with countdown ring) for one-line dashboard
     confirmations.
   - Use `<MediaPickerDialog>` in `src/components/MediaSelection.tsx` for media
     upload/selection modals, `<ShareCardModal>` in
@@ -371,16 +268,11 @@ readme.txt                  WordPress plugin readme and changelog
     and `<VerifiedWriterBadge>` in `src/components/ui.tsx`,
     `validatePasswordPair()` in `src/lib/validation.ts`, `toActiveChallenge()`
     in `src/lib/otp.ts`, and `isStaleEditorialError()` in `src/lib/api.ts`.
-  - Use the single `useNotifications()` controller
-    (`src/features/notifications/useNotifications.ts`) and shared
-    `openNotificationArticle()` handler in `App.tsx` (auto-marking unread items
-    as read on open) for every notification surface — the compact header bell
-    (`src/components/NotificationBell.tsx`), the **Notifikasi** view, and the
-    overview panel — and render rows with `<NotificationList>`
-    (`src/features/notifications/NotificationList.tsx`) so the unread badge can
-    never disagree with the feed. Never fetch `/notifications` directly from a
-    component.
-- **Two token worlds (never mix them):**
+  - Use the shared `useNotifications()` controller, `openNotificationArticle()`
+    handler, and `<NotificationList>` rows on
+    [notification surfaces](docs/architecture.md#42-transition-rules--invariants).
+    Never fetch `/notifications` directly from a component.
+- **Credential formats and validation:**
   - Email verification codes (`Penalis_Otp`): six digits from `random_int()`,
     bound to a purpose (`registration`, `legacy`, `email_change`) and an opaque
     43-char challenge ID. Only an HMAC-SHA-256 digest keyed with
@@ -399,9 +291,8 @@ See [`docs/security.md`](docs/security.md) for the complete security model.
 Summary of rules that must always hold:
 
 - Never trust client input for `author`, `status`, `role`, ownership, or HTML.
-- Keep all eight authorization layers intact (`can_write()`, `user_has_cap`,
-  `map_meta_cap`, `rest_pre_dispatch`, `rest_pre_insert_post`,
-  `wp_insert_post_data`, query forcing, and upload validation).
+- Keep the [authorization layers](docs/security.md#4-layered-authorization-enforcement)
+  intact across account eligibility, capabilities, REST, queries, and uploads.
 - A writer may delete their own draft, but never a `published` article. The
   `delete_post` exemption in `Penalis_Access_Control::map_meta_cap()` applies
   only when `Penalis_Article_Takedown::is_protected_post()` is false. Reviewer
@@ -446,7 +337,8 @@ Summary of rules that must always hold:
 
 ### 7.2 Version synchronization
 
-When bumping the plugin version, update all four places together:
+When bumping the plugin version, update these locations together.
+
 1. `penalis-platform.php` header `Version:`
 2. `PENALIS_PLATFORM_VERSION` in `penalis-platform.php`
 3. `readme.txt` `Stable tag:` and `== Changelog ==`

@@ -428,7 +428,7 @@ Penalis_Article_Share::render_below_article_hook();
 $penalis_below_html = ob_get_clean();
 penalis_assert( false !== strpos( $penalis_below_html, 'penalis-article-share-bar' ), 'render_below_article_hook() renders share bar below content/tags on Penalis Theme.' );
 
-$penalis_article_share_src = (string) file_get_contents( PENALIS_PLATFORM_DIR . 'includes/class-article-share.php' );
+$penalis_article_share_src = (string) file_get_contents( ( new ReflectionClass( Penalis_Article_Share::class ) )->getFileName() );
 penalis_assert(
 	false !== strpos( $penalis_article_share_src, "add_action( 'penalis_after_article_content'" )
 	&& false !== strpos( $penalis_article_share_src, "defined( 'PENALIS_THEME_VERSION' )" )
@@ -1034,12 +1034,18 @@ $penalis_v_untouched = Penalis_Views::filter_posts_clauses(
 penalis_same( '', $penalis_v_untouched['join'], 'filter_posts_clauses() leaves non-post_views queries untouched.' );
 
 // Atlas compatibility bridge defines pluggable pvc_get_post_views() and Post_Views_Counter shim.
-require_once PENALIS_PLATFORM_DIR . 'includes/pvc-compat-class.php';
-require_once PENALIS_PLATFORM_DIR . 'includes/pvc-compat.php';
-penalis_assert( class_exists( 'Post_Views_Counter' ) && defined( 'PENALIS_PVC_COMPAT_SHIM' ), 'pvc-compat.php defines minimal Post_Views_Counter shim for Atlas.' );
-penalis_same( false, Penalis_Views::is_pvc_active(), 'is_pvc_active() distinguishes Penalis shim from real Post Views Counter plugin.' );
-penalis_same( 2000, pvc_get_post_views( 970 ), 'Pluggable pvc_get_post_views() returns single post views from Penalis_Views.' );
-penalis_same( 2420, pvc_get_post_views( array( 970, 971 ) ), 'Pluggable pvc_get_post_views() sums array of post IDs from Penalis_Views.' );
+$penalis_pvc_filters = $GLOBALS['penalis_test_filters'];
+$penalis_pvc_actions = $GLOBALS['penalis_test_actions'];
+try {
+	Penalis_Views::maybe_bootstrap_runtime();
+	penalis_assert( class_exists( 'Post_Views_Counter' ) && defined( 'PENALIS_PVC_COMPAT_SHIM' ), 'pvc-compat.php defines minimal Post_Views_Counter shim for Atlas.' );
+	penalis_same( false, Penalis_Views::is_pvc_active(), 'is_pvc_active() distinguishes Penalis shim from real Post Views Counter plugin.' );
+	penalis_same( 2000, pvc_get_post_views( 970 ), 'Pluggable pvc_get_post_views() returns single post views from Penalis_Views.' );
+	penalis_same( 2420, pvc_get_post_views( array( 970, 971 ) ), 'Pluggable pvc_get_post_views() sums array of post IDs from Penalis_Views.' );
+} finally {
+	$GLOBALS['penalis_test_filters'] = $penalis_pvc_filters;
+	$GLOBALS['penalis_test_actions'] = $penalis_pvc_actions;
+}
 
 // Admin Posts list column and Quick Edit markup for Views (administrators only).
 $GLOBALS['penalis_test_current_user'] = 1;

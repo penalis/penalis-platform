@@ -13,7 +13,7 @@
 
 require_once __DIR__ . '/wp-stubs.php';
 
-// The real bootstrap defines these; the unit tests include class files directly.
+// Provide plugin constants without booting WordPress.
 if ( ! defined( 'PENALIS_PLATFORM_VERSION' ) ) {
 	define( 'PENALIS_PLATFORM_VERSION', '1.6.0' );
 }
@@ -24,65 +24,8 @@ if ( ! defined( 'PENALIS_PLATFORM_URL' ) ) {
 	define( 'PENALIS_PLATFORM_URL', 'https://example.com/wp-content/plugins/penalis-platform/' );
 }
 
-require_once __DIR__ . '/../includes/class-policy.php';
-require_once __DIR__ . '/../includes/class-config.php';
-require_once __DIR__ . '/../includes/class-datetime.php';
-require_once __DIR__ . '/../includes/class-editorial-policy.php';
-require_once __DIR__ . '/../includes/class-roles.php';
-require_once __DIR__ . '/../includes/class-account-status.php';
-require_once __DIR__ . '/../includes/class-editorial-workflow.php';
-require_once __DIR__ . '/../includes/class-editorial-links.php';
-require_once __DIR__ . '/../includes/class-editorial-notifications.php';
-require_once __DIR__ . '/../includes/class-article-takedown.php';
-require_once __DIR__ . '/../includes/class-admin.php';
-require_once __DIR__ . '/../includes/class-admin-dashboard-widget.php';
-require_once __DIR__ . '/../includes/class-admin-overview.php';
-require_once __DIR__ . '/../includes/class-admin-writers.php';
-require_once __DIR__ . '/../includes/class-editorial-admin.php';
-require_once __DIR__ . '/../includes/class-access-control.php';
-require_once __DIR__ . '/../includes/class-rest-api.php';
-require_once __DIR__ . '/../includes/class-rest-serializers.php';
-require_once __DIR__ . '/../includes/class-rest-auth-controller.php';
-require_once __DIR__ . '/../includes/class-rest-account-controller.php';
-require_once __DIR__ . '/../includes/class-rest-articles-controller.php';
-require_once __DIR__ . '/../includes/class-rest-media-controller.php';
-require_once __DIR__ . '/../includes/class-rest-community-controller.php';
-require_once __DIR__ . '/../includes/class-avatar.php';
-require_once __DIR__ . '/../includes/class-default-thumbnail.php';
-require_once __DIR__ . '/../includes/class-media-usage.php';
-require_once __DIR__ . '/../includes/class-dashboard.php';
-require_once __DIR__ . '/../includes/class-rate-limiter.php';
-require_once __DIR__ . '/../includes/class-analytics.php';
-require_once __DIR__ . '/../includes/class-activator.php';
-require_once __DIR__ . '/../includes/class-email-template.php';
-require_once __DIR__ . '/../includes/class-email-settings.php';
-require_once __DIR__ . '/../includes/class-settings.php';
-require_once __DIR__ . '/../includes/class-settings-account.php';
-require_once __DIR__ . '/../includes/class-settings-article-display.php';
-require_once __DIR__ . '/../includes/class-settings-security.php';
-require_once __DIR__ . '/../includes/class-settings-data.php';
-require_once __DIR__ . '/../includes/class-settings-panels.php';
-require_once __DIR__ . '/../includes/class-emails.php';
-require_once __DIR__ . '/../includes/class-email-log.php';
-require_once __DIR__ . '/../includes/class-email-log-admin.php';
-require_once __DIR__ . '/../includes/class-author-history.php';
-require_once __DIR__ . '/../includes/class-username-change.php';
-require_once __DIR__ . '/../includes/class-password-reset.php';
-require_once __DIR__ . '/../includes/class-registration.php';
-require_once __DIR__ . '/../includes/class-legacy-activation.php';
-require_once __DIR__ . '/../includes/class-otp.php';
-require_once __DIR__ . '/../includes/class-email-change.php';
-require_once __DIR__ . '/../includes/class-turnstile.php';
-require_once __DIR__ . '/../includes/class-revisions.php';
-require_once __DIR__ . '/../includes/class-authors.php';
-require_once __DIR__ . '/../includes/class-daily-quotes.php';
-require_once __DIR__ . '/../includes/class-writer-guide.php';
-require_once __DIR__ . '/../includes/class-daily-quotes-admin.php';
-require_once __DIR__ . '/../includes/class-reactions.php';
-require_once __DIR__ . '/../includes/class-views.php';
-require_once __DIR__ . '/../includes/class-toc.php';
-require_once __DIR__ . '/../includes/class-article-share.php';
-require_once __DIR__ . '/../includes/class-author-archive.php';
+require_once PENALIS_PLATFORM_DIR . 'includes/autoload.php';
+spl_autoload_register( 'penalis_platform_autoload' );
 
 $GLOBALS['penalis_failures'] = 0;
 $GLOBALS['penalis_assertions'] = 0;
@@ -202,6 +145,7 @@ function penalis_reset() {
 }
 
 $penalis_test_suites = array(
+	'00-classmap.php',
 	'01-policy-roles-account.php',
 	'02-media-dashboard-profile.php',
 	'03-editorial-workflow.php',

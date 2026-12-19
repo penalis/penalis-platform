@@ -74,12 +74,12 @@ final class Penalis_Views {
 			return;
 		}
 
-		$compat_class_file = PENALIS_PLATFORM_DIR . 'includes/pvc-compat-class.php';
+		$compat_class_file = __DIR__ . '/pvc-compat-class.php';
 		if ( is_readable( $compat_class_file ) ) {
 			require_once $compat_class_file;
 		}
 
-		$compat_file = PENALIS_PLATFORM_DIR . 'includes/pvc-compat.php';
+		$compat_file = __DIR__ . '/pvc-compat.php';
 		if ( is_readable( $compat_file ) ) {
 			require_once $compat_file;
 		}

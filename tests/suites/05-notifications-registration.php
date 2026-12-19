@@ -979,9 +979,14 @@ penalis_same(
 // Comments are stripped first so documentation that names the legacy
 // functions does not trip the guard.
 $datetime_offenders = array();
-foreach ( glob( PENALIS_PLATFORM_DIR . 'includes/*.php' ) as $datetime_file ) {
+$datetime_files     = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( PENALIS_PLATFORM_DIR . 'includes', FilesystemIterator::SKIP_DOTS ) );
+foreach ( $datetime_files as $datetime_file ) {
+	if ( ! $datetime_file->isFile() || 'php' !== $datetime_file->getExtension() ) {
+		continue;
+	}
+
 	$datetime_code = '';
-	foreach ( token_get_all( (string) file_get_contents( $datetime_file ) ) as $datetime_token ) {
+	foreach ( token_get_all( (string) file_get_contents( $datetime_file->getPathname() ) ) as $datetime_token ) {
 		if ( is_array( $datetime_token ) && in_array( $datetime_token[0], array( T_COMMENT, T_DOC_COMMENT ), true ) ) {
 			continue;
 		}
@@ -990,7 +995,7 @@ foreach ( glob( PENALIS_PLATFORM_DIR . 'includes/*.php' ) as $datetime_file ) {
 	}
 
 	if ( 1 === preg_match( '/\b(?:date_i18n|mysql2date)\s*\(/', $datetime_code ) ) {
-		$datetime_offenders[] = basename( $datetime_file );
+		$datetime_offenders[] = $datetime_file->getFilename();
 	}
 }
 penalis_same(
