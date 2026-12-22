@@ -4,7 +4,7 @@ Tags: writing, dashboard, editorial, publishing, community
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 2.18.0
+Stable tag: 2.18.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,10 @@ by MIME type and by inspecting the image header (`getimagesize()`), so SVG and
 renamed executable files are rejected.
 
 == Changelog ==
+
+= 2.18.1 =
+* Fix: Preserve offloaded cross-origin media URLs (such as Cloudflare R2 via Penalis Media) for share card featured images, avatars, dashboard article summaries, open-event banner thumbnails, and custom brand attachments instead of rewriting them to the site origin, while keeping same-origin normalization for bundled plugin assets.
+* Maintenance: Upgrade TipTap (`3.35.3`), ESLint (`10.17.0`), `typescript-eslint` (`8.76.0`, `#19`), Vite (`8.4.4`, `#17`), and `@types/react` (`19.3.4`, `#16`).
 
 = 2.18.0 =
 * Feature: Add seasonal Penalis Wrapped (`/dashboard/?view=recap`) — a personal annual publishing recap for active writers with a fullscreen 9:16 Instagram-Story-style viewer, auto-advancing progress bars with pause/play controls, 12-month publishing rhythm chart, top read work spotlight, writing persona with bundled transparent WebP character illustrations, and a Ringkasan highlight banner.
