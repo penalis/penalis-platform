@@ -251,6 +251,17 @@ get_header();
 						>#KalimatHariIni</a>
 					</div>
 
+					<?php
+					$penalis_quote_reactions_html = Penalis_Daily_Quote_Reactions::render_controls(
+						(int) $penalis_author->ID,
+						(int) $penalis_data['daily_quote']['createdAt'],
+						array(
+							'author_name' => (string) $penalis_data['display_name'],
+						)
+					);
+					echo $penalis_quote_reactions_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside Penalis_Daily_Quote_Reactions::render_controls().
+					?>
+
 					<div class="penalis-daily-quote-foot">
 						<div class="penalis-daily-quote-foot-actions">
 							<button

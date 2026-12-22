@@ -1,0 +1,235 @@
+/* ==========================================================================
+   Penalis Platform — Standalone #KalimatHariIni Hybrid Reactions
+   Used on server-rendered surfaces (author archive & penalis-theme homepage).
+   Cache-safe: active state is hydrated client-side from quote-scoped cookies.
+   ========================================================================== */
+
+.penalis-qr {
+	--pqr-border: var(--pn-border, var(--penalis-border, #e5e7eb));
+	--pqr-border-hover: var(--pn-border-strong, var(--penalis-border-hover, #d1d5db));
+	--pqr-surface: var(--pn-surface, var(--penalis-surface, #ffffff));
+	--pqr-fill: var(--pn-surface-alt, var(--penalis-fill, #f8f9fa));
+	--pqr-fill-hover: var(--pn-surface-hover, var(--penalis-fill-hover, #f3f4f6));
+	--pqr-text: var(--pn-text, var(--penalis-text, #1b1f24));
+	--pqr-muted: var(--pn-text-muted, var(--penalis-muted, #5e6670));
+	--pqr-accent: var(--pn-accent, var(--penalis-accent, #7c3aed));
+	--pqr-accent-soft: var(--pn-accent-soft, rgba(124, 58, 237, 0.1));
+	--pqr-accent-border: rgba(124, 58, 237, 0.35);
+
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0.65rem 0 0.75rem;
+	z-index: 2;
+}
+
+.penalis-qr--compact {
+	margin: 0.75rem 0 0;
+}
+
+html[data-theme="dark"] .penalis-qr {
+	--pqr-border: var(--pn-border, rgba(255, 255, 255, 0.09));
+	--pqr-border-hover: var(--pn-border-strong, rgba(255, 255, 255, 0.2));
+	--pqr-surface: var(--pn-surface, #1d2028);
+	--pqr-fill: var(--pn-surface-alt, #23262e);
+	--pqr-fill-hover: var(--pn-surface-hover, #2b2f3a);
+	--pqr-text: var(--pn-text, #e2e5ea);
+	--pqr-muted: var(--pn-text-muted, #9ca3af);
+	--pqr-accent-soft: rgba(139, 92, 246, 0.16);
+	--pqr-accent-border: rgba(139, 92, 246, 0.45);
+}
+
+.penalis-qr__pills {
+	display: contents;
+}
+
+.penalis-qr__pill,
+.penalis-qr__add {
+	margin: 0;
+	padding: 0.22rem 0.5rem;
+	min-height: 28px;
+	height: auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	border: 1px solid var(--pqr-border);
+	border-radius: 9999px;
+	background: var(--pqr-fill);
+	color: var(--pqr-text);
+	font-size: 0.78rem;
+	font-weight: 600;
+	font-family: inherit;
+	line-height: 1.2;
+	cursor: pointer;
+	transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease, color 0.15s ease;
+}
+
+.penalis-qr__pill:hover:not(:disabled),
+.penalis-qr__add:hover:not(:disabled) {
+	background: var(--pqr-fill-hover);
+	border-color: var(--pqr-border-hover);
+}
+
+.penalis-qr__pill:active:not(:disabled),
+.penalis-qr__add:active:not(:disabled) {
+	transform: scale(0.96);
+}
+
+.penalis-qr__pill.is-active {
+	background: var(--pqr-accent-soft);
+	border-color: var(--pqr-accent-border);
+	color: var(--pqr-accent);
+}
+
+.penalis-qr__add {
+	color: var(--pqr-muted);
+	font-weight: 500;
+}
+
+.penalis-qr__add.is-compact {
+	padding: 0.22rem 0.44rem;
+	gap: 0.15rem;
+}
+
+.penalis-qr__add.is-compact .penalis-qr__add-label {
+	font-size: 0.82rem;
+	font-weight: 700;
+	line-height: 1;
+}
+
+.penalis-qr__add.is-open {
+	background: var(--pqr-fill-hover);
+	border-color: var(--pqr-accent-border);
+	color: var(--pqr-accent);
+}
+
+.penalis-qr__pill:disabled,
+.penalis-qr__add:disabled,
+.penalis-qr__option:disabled {
+	opacity: 0.65;
+	cursor: wait;
+}
+
+.penalis-qr__pill:focus-visible,
+.penalis-qr__add:focus-visible,
+.penalis-qr__option:focus-visible {
+	outline: 2px solid var(--pqr-accent);
+	outline-offset: 2px;
+}
+
+.penalis-qr__count {
+	font-variant-numeric: tabular-nums;
+}
+
+.penalis-qr__picker-wrap {
+	display: inline-flex;
+}
+
+.penalis-qr__picker {
+	position: absolute;
+	bottom: calc(100% + 8px);
+	left: 0;
+	z-index: 30;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.2rem;
+	padding: 0.3rem 0.38rem;
+	border: 1px solid var(--pqr-border-hover);
+	border-radius: 9999px;
+	background: var(--pqr-surface);
+	box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+	animation: penalis-qr-pop 0.14s ease-out;
+}
+
+.penalis-qr__picker[hidden] {
+	display: none;
+}
+
+html[data-theme="dark"] .penalis-qr__picker {
+	background: #252933;
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+@keyframes penalis-qr-pop {
+	from {
+		opacity: 0;
+		transform: translateY(4px) scale(0.96);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+.penalis-qr__option {
+	position: relative;
+	margin: 0;
+	padding: 0.22rem;
+	min-height: 0;
+	height: auto;
+	border: 2px solid transparent;
+	border-radius: 9999px;
+	background: transparent;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.penalis-qr__option:hover:not(:disabled) {
+	transform: translateY(-3px) scale(1.16);
+	background: var(--pqr-fill-hover);
+}
+
+.penalis-qr__option.is-selected {
+	background: var(--pqr-accent-soft);
+	border-color: var(--pqr-accent);
+}
+
+.penalis-qr__tooltip {
+	position: absolute;
+	bottom: calc(100% + 6px);
+	left: 50%;
+	transform: translateX(-50%);
+	padding: 0.14rem 0.42rem;
+	border-radius: 9999px;
+	background: #111827;
+	color: #ffffff;
+	font-size: 0.68rem;
+	font-weight: 600;
+	line-height: 1.2;
+	white-space: nowrap;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.12s ease;
+}
+
+.penalis-qr__option:hover .penalis-qr__tooltip,
+.penalis-qr__option:focus-visible .penalis-qr__tooltip {
+	opacity: 1;
+}
+
+.penalis-qr__status {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.penalis-qr__picker {
+		animation: none;
+	}
+
+	.penalis-qr__option:hover:not(:disabled) {
+		transform: none;
+	}
+}

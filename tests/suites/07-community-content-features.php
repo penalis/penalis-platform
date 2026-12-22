@@ -367,6 +367,24 @@ penalis_same( 'no-store, private', $penalis_qr_rest->get_headers()['Cache-Contro
 
 Penalis_Daily_Quotes::delete_for_user( 502, $penalis_qr_now );
 penalis_same( '', get_user_meta( 502, Penalis_Daily_Quote_Reactions::META_REACTIONS, true ), 'Deleting a quote clears its stored reactions meta.' );
+
+// Server-rendered cache-safe hybrid controls for author archive & homepage strip.
+Penalis_Daily_Quote_Reactions::reset_state();
+$penalis_qr_active_501 = Penalis_Daily_Quotes::get_active_for_user( 501, $penalis_qr_now );
+$penalis_qr_html       = Penalis_Daily_Quote_Reactions::render_controls(
+	501,
+	(int) $penalis_qr_active_501['createdAt'],
+	array(
+		'author_name' => 'Penulis Uji',
+		'variant'     => 'compact',
+	)
+);
+penalis_assert( false !== strpos( $penalis_qr_html, 'data-penalis-quote-reactions' ), 'render_controls outputs mount attribute.' );
+penalis_assert( false !== strpos( $penalis_qr_html, 'penalis-qr--compact' ), 'render_controls supports compact variant class.' );
+penalis_assert( false !== strpos( $penalis_qr_html, 'data-qr-type="love"' ), 'render_controls renders active reaction pills from stored counts.' );
+penalis_assert( false !== strpos( $penalis_qr_html, 'data-qr-option="angry"' ), 'render_controls renders all 6 picker options.' );
+penalis_assert( false === strpos( $penalis_qr_html, 'aria-pressed="true"' ), 'render_controls omits per-visitor active state so full-page caches stay safe.' );
+penalis_same( '', Penalis_Daily_Quote_Reactions::render_controls( 0, 0 ), 'render_controls returns empty string for invalid inputs.' );
 penalis_same( 0, Penalis_Editorial_Notifications::count_unread( 502 ), 'Quote takedown notification can be marked read.' );
 
 // Attempting to moderate an already-removed quote returns 404 without adding a duplicate notification.
