@@ -2,6 +2,7 @@
  * Shared Canvas 2D drawing primitives and CORS-safe image loading for share cards.
  */
 
+import type { QuoteReactionType } from '../quoteReactions';
 import { buildInitials } from './text';
 import type { ThemeSpec } from './types';
 
@@ -324,5 +325,182 @@ export function drawNameWithBadges(
   if (isSenator) {
     drawSenatorBadge(ctx, badgeX, baselineY, badgeSize);
   }
+  ctx.restore();
+}
+
+/**
+ * Draw one of the 6 Facebook-style #KalimatHariIni reaction icons as crisp
+ * Canvas 2D vectors (matching the 24×24 SVG geometry at any scale).
+ */
+export function drawQuoteReactionIcon(
+  ctx: CanvasRenderingContext2D,
+  type: QuoteReactionType,
+  cx: number,
+  cy: number,
+  radius: number,
+): void {
+  const scale = radius / 11;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  ctx.translate(-12, -12);
+
+  // Base circle
+  ctx.beginPath();
+  ctx.arc(12, 12, 11, 0, Math.PI * 2);
+  if (type === 'like') {
+    ctx.fillStyle = '#3B82F6';
+  } else if (type === 'love') {
+    ctx.fillStyle = '#F43F5E';
+  } else if (type === 'angry') {
+    const grad = ctx.createLinearGradient(12, 1, 12, 23);
+    grad.addColorStop(0, '#EF4444');
+    grad.addColorStop(0.55, '#F97316');
+    grad.addColorStop(1, '#FCD34D');
+    ctx.fillStyle = grad;
+  } else {
+    ctx.fillStyle = '#FCD34D';
+  }
+  ctx.fill();
+
+  if (type === 'like') {
+    ctx.fillStyle = '#FFFFFF';
+    // Cuff
+    drawRoundedRectPath(ctx, 6.7, 11.2, 2.9, 6.3, 0.8);
+    ctx.fill();
+    // Thumb & palm
+    ctx.beginPath();
+    ctx.moveTo(10.8, 11.2);
+    ctx.lineTo(12.65, 7.65);
+    ctx.quadraticCurveTo(13.6, 6.0, 14.7, 6.75);
+    ctx.quadraticCurveTo(15.25, 7.2, 14.9, 8.55);
+    ctx.lineTo(14.55, 10.4);
+    ctx.lineTo(17.1, 10.4);
+    ctx.quadraticCurveTo(18.55, 10.4, 18.25, 12.1);
+    ctx.lineTo(17.35, 15.95);
+    ctx.quadraticCurveTo(16.95, 17.5, 15.5, 17.5);
+    ctx.lineTo(10.8, 17.5);
+    ctx.closePath();
+    ctx.fill();
+  } else if (type === 'love') {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(12, 17.65);
+    ctx.bezierCurveTo(8.7, 14.9, 6.3, 12.7, 6.3, 10.35);
+    ctx.bezierCurveTo(6.3, 8.35, 7.9, 6.9, 9.75, 6.9);
+    ctx.bezierCurveTo(10.95, 6.9, 11.65, 7.55, 12, 8.35);
+    ctx.bezierCurveTo(12.35, 7.55, 13.05, 6.9, 14.25, 6.9);
+    ctx.bezierCurveTo(16.1, 6.9, 17.7, 8.35, 17.7, 10.35);
+    ctx.bezierCurveTo(17.7, 12.7, 15.3, 14.9, 12, 17.65);
+    ctx.closePath();
+    ctx.fill();
+  } else if (type === 'haha') {
+    ctx.strokeStyle = '#1F2937';
+    ctx.lineWidth = 1.7;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(6.7, 8.9);
+    ctx.lineTo(9.7, 10.2);
+    ctx.lineTo(6.7, 11.5);
+    ctx.moveTo(17.3, 8.9);
+    ctx.lineTo(14.3, 10.2);
+    ctx.lineTo(17.3, 11.5);
+    ctx.stroke();
+
+    // Open laughing mouth
+    ctx.fillStyle = '#1F2937';
+    ctx.beginPath();
+    ctx.arc(12, 13.4, 5.2, 0, Math.PI);
+    ctx.closePath();
+    ctx.fill();
+
+    // Tongue highlight
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(12, 13.4, 5.2, 0, Math.PI);
+    ctx.closePath();
+    ctx.clip();
+    ctx.fillStyle = '#FB7185';
+    ctx.beginPath();
+    ctx.ellipse(12, 17.4, 3.3, 2.0, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  } else if (type === 'wow') {
+    ctx.strokeStyle = '#1F2937';
+    ctx.lineWidth = 1.45;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(7, 7.6);
+    ctx.quadraticCurveTo(8.3, 6.5, 9.8, 6.9);
+    ctx.moveTo(17, 7.6);
+    ctx.quadraticCurveTo(15.7, 6.5, 14.2, 6.9);
+    ctx.stroke();
+
+    ctx.fillStyle = '#1F2937';
+    ctx.beginPath();
+    ctx.arc(8.6, 10.4, 1.35, 0, Math.PI * 2);
+    ctx.arc(15.4, 10.4, 1.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.ellipse(12, 15.6, 2.35, 3.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (type === 'sad') {
+    ctx.strokeStyle = '#1F2937';
+    ctx.lineWidth = 1.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(6.8, 9.2);
+    ctx.quadraticCurveTo(8.2, 8.9, 9.45, 7.75);
+    ctx.moveTo(17.2, 9.2);
+    ctx.quadraticCurveTo(15.8, 8.9, 14.55, 7.75);
+    ctx.stroke();
+
+    ctx.fillStyle = '#1F2937';
+    ctx.beginPath();
+    ctx.arc(8.7, 11.6, 1.3, 0, Math.PI * 2);
+    ctx.arc(15.3, 11.6, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#1F2937';
+    ctx.lineWidth = 1.55;
+    ctx.beginPath();
+    ctx.moveTo(9.1, 16.4);
+    ctx.quadraticCurveTo(12, 14.2, 14.9, 16.4);
+    ctx.stroke();
+
+    // Blue teardrop
+    ctx.fillStyle = '#3B82F6';
+    ctx.beginPath();
+    ctx.moveTo(17.3, 13.7);
+    ctx.quadraticCurveTo(18.95, 15.9, 18.95, 17.05);
+    ctx.arc(17.3, 17.05, 1.65, 0, Math.PI);
+    ctx.quadraticCurveTo(15.65, 15.9, 17.3, 13.7);
+    ctx.closePath();
+    ctx.fill();
+  } else if (type === 'angry') {
+    ctx.strokeStyle = '#1F2937';
+    ctx.lineWidth = 1.65;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(6.8, 10.6);
+    ctx.lineTo(10.5, 12.1);
+    ctx.moveTo(17.2, 10.6);
+    ctx.lineTo(13.5, 12.1);
+    ctx.stroke();
+
+    ctx.fillStyle = '#1F2937';
+    ctx.beginPath();
+    ctx.arc(8.8, 13.2, 1.25, 0, Math.PI * 2);
+    ctx.arc(15.2, 13.2, 1.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(9.2, 17.2);
+    ctx.quadraticCurveTo(12, 16.1, 14.8, 17.2);
+    ctx.stroke();
+  }
+
   ctx.restore();
 }

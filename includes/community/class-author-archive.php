@@ -123,6 +123,10 @@ final class Penalis_Author_Archive {
 			'siteUrl'     => (string) $data['daily_quotes_url'],
 			'isVerified'  => ! empty( $data['is_verified'] ),
 			'isSenator'   => ! empty( $data['is_senator'] ),
+			'reactions'   => Penalis_Daily_Quote_Reactions::get_summary(
+				(int) $author->ID,
+				(int) $data['daily_quote']['createdAt']
+			),
 		) : null;
 
 		wp_localize_script(

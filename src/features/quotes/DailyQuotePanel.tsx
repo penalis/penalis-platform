@@ -467,6 +467,7 @@ export function DailyQuotePanel({ account }: { account: Account }) {
             siteUrl: publicUrl || getBootstrap().homeUrl,
             isVerified: account.isVerified ?? (account.canWrite && account.emailVerified),
             isSenator: Boolean(account.isSenator),
+            reactions: activeQuote.reactions,
           }}
           brand={{
             logoUrl: getBootstrap().brandLogoUrl,

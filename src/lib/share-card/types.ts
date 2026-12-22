@@ -2,6 +2,8 @@
  * Types, format specifications, and color themes for Penalis Canvas share cards.
  */
 
+import type { QuoteReactionSummary } from '../quoteReactions';
+
 export type ShareCardFormat = 'story' | 'feed';
 export type ShareCardTheme = 'kertas' | 'senja' | 'malam';
 
@@ -20,6 +22,8 @@ export interface QuoteShareCardPayload {
   isVerified?: boolean;
   isSenator?: boolean;
   siteUrl?: string;
+  reactions?: QuoteReactionSummary;
+  showReactions?: boolean;
 }
 
 export interface ProfileShareCardPayload {

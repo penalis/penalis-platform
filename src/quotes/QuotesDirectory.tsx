@@ -552,6 +552,7 @@ export function QuotesDirectory(): React.ReactElement {
             siteUrl: `${window.location.origin}${window.location.pathname}`,
             isVerified: shareTarget.isVerified,
             isSenator: shareTarget.isSenator,
+            reactions: shareTarget.reactions,
           }}
           brand={{
             logoUrl: boot?.brandLogoUrl,

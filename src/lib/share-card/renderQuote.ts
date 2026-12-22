@@ -2,6 +2,8 @@
  * Canvas 2D layout renderer for #KalimatHariIni quote share cards.
  */
 
+import { formatNumber } from '../format';
+import { activeQuoteReactions } from '../quoteReactions';
 import {
   drawAvatar,
   drawBackdrop,
@@ -9,6 +11,8 @@ import {
   drawCardShell,
   drawIconWatermark,
   drawNameWithBadges,
+  drawQuoteReactionIcon,
+  drawRoundedRectPath,
 } from './canvas';
 import { formatCardUrlLabel, pickQuoteFontSize, wrapCanvasText } from './text';
 import type { FormatSpec, QuoteShareCardPayload, ThemeSpec } from './types';
@@ -49,19 +53,35 @@ export function drawQuoteCard(
   const quoteLines = wrapCanvasText(payload.text, contentW, isStory ? 9 : 7, (s) => ctx.measureText(s).width);
   ctx.restore();
 
+  const activeReactions =
+    payload.showReactions !== false ? activeQuoteReactions(payload.reactions) : [];
+  const hasReactions = activeReactions.length > 0;
+  const gapBeforeReactions = hasReactions ? (isStory ? 28 : 22) : 0;
+  const reactionsRowH = hasReactions ? (isStory ? 52 : 44) : 0;
+
   const avatarRadius = isStory ? 42 : 36;
   const headHeight = avatarRadius * 2;
   const gapAfterHead = isStory ? 46 : 36;
   const textBlockH = Math.max(1, quoteLines.length) * quoteLineHeight;
   const gapBeforeTag = isStory ? 26 : 20;
   const tagH = Math.round(quoteFontSize * 1.35);
-  const gapBeforeDivider = isStory ? 48 : 36;
+  const gapBeforeDivider = isStory ? 44 : 34;
   const footH = isStory ? 42 : 36;
 
   const minCardH = isStory ? 600 : 490;
   const maxCardH = isStory ? 1140 : 760;
   const naturalCardH =
-    padTop + headHeight + gapAfterHead + textBlockH + gapBeforeTag + tagH + gapBeforeDivider + footH + padBottom;
+    padTop +
+    headHeight +
+    gapAfterHead +
+    textBlockH +
+    gapBeforeTag +
+    tagH +
+    gapBeforeReactions +
+    reactionsRowH +
+    gapBeforeDivider +
+    footH +
+    padBottom;
   const cardH = Math.max(minCardH, Math.min(maxCardH, naturalCardH));
 
   const areaTop = logoTopY + logoHeight + (isStory ? 64 : 38);
@@ -123,6 +143,54 @@ export function drawQuoteCard(
   ctx.textBaseline = 'top';
   ctx.fillText('#KalimatHariIni', cardX + padX, tagY);
   ctx.restore();
+
+  // Optional active reaction pills row (below hashtag, above divider)
+  if (hasReactions) {
+    const rowY = tagY + tagH + gapBeforeReactions;
+    const pillH = reactionsRowH;
+    const pillRadius = pillH / 2;
+    const iconRadius = isStory ? 14 : 12;
+    const iconGap = isStory ? 10 : 8;
+    const pillPadLeft = isStory ? 14 : 12;
+    const pillPadRight = isStory ? 18 : 15;
+    const pillGap = isStory ? 12 : 10;
+    const countFontSize = isStory ? 24 : 21;
+    const maxX = cardX + padX + contentW;
+
+    let cursorX = cardX + padX;
+    ctx.save();
+    ctx.font = `600 ${countFontSize}px ${fontFamily}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+
+    for (const entry of activeReactions) {
+      const countText = formatNumber(entry.count);
+      const textW = ctx.measureText(countText).width;
+      const pillW = Math.ceil(pillPadLeft + iconRadius * 2 + iconGap + textW + pillPadRight);
+
+      if (cursorX + pillW > maxX) {
+        break;
+      }
+
+      drawRoundedRectPath(ctx, cursorX, rowY, pillW, pillH, pillRadius);
+      ctx.fillStyle = theme.statBg;
+      ctx.fill();
+      ctx.strokeStyle = theme.statBorder;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const iconCx = cursorX + pillPadLeft + iconRadius;
+      const iconCy = rowY + pillH / 2;
+      drawQuoteReactionIcon(ctx, entry.type, iconCx, iconCy, iconRadius);
+
+      ctx.fillStyle = theme.textPrimary;
+      ctx.fillText(countText, iconCx + iconRadius + iconGap, iconCy + 1);
+
+      cursorX += pillW + pillGap;
+    }
+
+    ctx.restore();
+  }
 
   // Card footer inside card
   const dividerY = cardY + cardH - padBottom - footH - 18;

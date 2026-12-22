@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { copyToClipboard } from '../lib/dailyQuote';
+import { activeQuoteReactions } from '../lib/quoteReactions';
 import {
   buildShareCardFilename,
   buildShareCopyContent,
@@ -80,9 +81,12 @@ export function ShareCardModal({
   onNotify?: (message: string, tone?: 'success' | 'danger') => void;
 }) {
   const storyOnly = payload.kind === 'recap';
+  const hasQuoteReactions =
+    payload.kind === 'quote' && activeQuoteReactions(payload.reactions).length > 0;
   const [format, setFormat] = useState<ShareCardFormat>('story');
   const activeFormat: ShareCardFormat = storyOnly ? 'story' : format;
   const [theme, setTheme] = useState<ShareCardTheme>('senja');
+  const [showReactions, setShowReactions] = useState<boolean>(true);
   const [rendering, setRendering] = useState(true);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -117,6 +121,16 @@ export function ShareCardModal({
   const brandLogoUrl = brand?.logoUrl ?? '';
   const brandIconUrl = brand?.iconUrl ?? '';
 
+  const effectivePayload: ShareCardPayload = useMemo(() => {
+    if (payload.kind !== 'quote') {
+      return payload;
+    }
+    return {
+      ...payload,
+      showReactions: hasQuoteReactions ? showReactions : false,
+    };
+  }, [payload, hasQuoteReactions, showReactions]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) {
@@ -128,7 +142,7 @@ export function ShareCardModal({
     setRendering(true);
     setError('');
 
-    void renderShareCard(canvas, payload, {
+    void renderShareCard(canvas, effectivePayload, {
       format: activeFormat,
       theme,
       brand: { logoUrl: brandLogoUrl, iconUrl: brandIconUrl },
@@ -144,7 +158,7 @@ export function ShareCardModal({
           setError('Gagal merender pratinjau kartu. Coba muat ulang halaman.');
         }
       });
-  }, [payload, activeFormat, theme, brandLogoUrl, brandIconUrl]);
+  }, [effectivePayload, activeFormat, theme, brandLogoUrl, brandIconUrl]);
 
   const handleDownload = async () => {
     const canvas = canvasRef.current;
@@ -335,6 +349,21 @@ export function ShareCardModal({
                 })}
               </div>
             </div>
+
+            {hasQuoteReactions ? (
+              <div className="penalis-share-card-modal__group">
+                <label className="penalis-share-card-modal__toggle">
+                  <input
+                    type="checkbox"
+                    checked={showReactions}
+                    onChange={(event) => setShowReactions(event.target.checked)}
+                    disabled={busy}
+                  />
+                  <span className="penalis-share-card-modal__toggle-track" aria-hidden="true" />
+                  <span className="penalis-share-card-modal__toggle-text">Tampilkan reaksi</span>
+                </label>
+              </div>
+            ) : null}
 
             {error ? (
               <p className="penalis-share-card-modal__error" role="alert">

@@ -7,6 +7,12 @@
 
 import { copyToClipboard } from '../lib/dailyQuote';
 import {
+  activeQuoteReactions,
+  QUOTE_REACTION_TYPES,
+  type QuoteReactionCounts,
+  type QuoteReactionSummary,
+} from '../lib/quoteReactions';
+import {
   buildShareCardFilename,
   buildShareCopyContent,
   canNativeShareFiles,
@@ -54,6 +60,37 @@ const SHARE_ICON =
 const COPY_ICON =
   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 
+function readLiveQuoteReactionsFromDom(
+  fallback?: QuoteReactionSummary,
+): QuoteReactionSummary | undefined {
+  const el = document.querySelector<HTMLElement>('[data-penalis-quote-reactions]');
+  const raw = el?.getAttribute('data-counts');
+  if (!raw) {
+    return fallback;
+  }
+
+  try {
+    const parsed = JSON.parse(raw) as Partial<Record<string, unknown>>;
+    const counts: QuoteReactionCounts = {
+      like: 0,
+      love: 0,
+      haha: 0,
+      wow: 0,
+      sad: 0,
+      angry: 0,
+    };
+    let total = 0;
+    for (const key of QUOTE_REACTION_TYPES) {
+      const val = Math.max(0, Number.parseInt(String(parsed[key] ?? 0), 10) || 0);
+      counts[key] = val;
+      total += val;
+    }
+    return { counts, total };
+  } catch {
+    return fallback;
+  }
+}
+
 function resolveArticlePayload(
   articleId: string,
   archiveConfig?: ShareCardBootConfig,
@@ -100,6 +137,7 @@ function mountAuthorArchiveCardModal(): void {
   let currentPayload: ShareCardPayload | null = null;
   let currentFormat: ShareCardFormat = 'story';
   let currentTheme: ShareCardTheme = 'senja';
+  let showReactions = true;
   let isRendering = false;
   let isBusy = false;
   let renderSeq = 0;
@@ -113,6 +151,8 @@ function mountAuthorArchiveCardModal(): void {
   let loadingEl: HTMLDivElement | null = null;
   let errorEl: HTMLParagraphElement | null = null;
   let statusEl: HTMLParagraphElement | null = null;
+  let reactionsGroupEl: HTMLDivElement | null = null;
+  let reactionsCheckbox: HTMLInputElement | null = null;
   let shareBtn: HTMLButtonElement | null = null;
   let downloadBtn: HTMLButtonElement | null = null;
   let copyBtn: HTMLButtonElement | null = null;
@@ -155,6 +195,15 @@ function mountAuthorArchiveCardModal(): void {
     if (closeBtn) {
       closeBtn.disabled = isBusy;
     }
+    if (reactionsCheckbox) {
+      reactionsCheckbox.disabled = isBusy;
+      reactionsCheckbox.checked = showReactions;
+    }
+    if (reactionsGroupEl) {
+      const hasReactions =
+        currentPayload?.kind === 'quote' && activeQuoteReactions(currentPayload.reactions).length > 0;
+      reactionsGroupEl.hidden = !hasReactions;
+    }
     formatBtns.forEach((btn) => {
       const active = btn.dataset.format === currentFormat;
       btn.classList.toggle('is-active', active);
@@ -188,7 +237,11 @@ function mountAuthorArchiveCardModal(): void {
     syncButtons();
 
     try {
-      await renderShareCard(canvasEl, currentPayload, {
+      const payloadToDraw: ShareCardPayload =
+        currentPayload.kind === 'quote'
+          ? { ...currentPayload, showReactions }
+          : currentPayload;
+      await renderShareCard(canvasEl, payloadToDraw, {
         format: currentFormat,
         theme: currentTheme,
         brand,
@@ -525,8 +578,32 @@ function mountAuthorArchiveCardModal(): void {
     hint.textContent =
       'Resolusi tajam 1080px — siap langsung diunggah ke Instagram Story, Feed, atau WhatsApp Status.';
 
+    reactionsGroupEl = document.createElement('div');
+    reactionsGroupEl.className = 'penalis-share-card-modal__group';
+    reactionsGroupEl.hidden = true;
+    const toggleLabel = document.createElement('label');
+    toggleLabel.className = 'penalis-share-card-modal__toggle';
+    reactionsCheckbox = document.createElement('input');
+    reactionsCheckbox.type = 'checkbox';
+    reactionsCheckbox.checked = true;
+    reactionsCheckbox.addEventListener('change', () => {
+      showReactions = Boolean(reactionsCheckbox?.checked);
+      void paint();
+    });
+    const toggleTrack = document.createElement('span');
+    toggleTrack.className = 'penalis-share-card-modal__toggle-track';
+    toggleTrack.setAttribute('aria-hidden', 'true');
+    const toggleText = document.createElement('span');
+    toggleText.className = 'penalis-share-card-modal__toggle-text';
+    toggleText.textContent = 'Tampilkan reaksi';
+    toggleLabel.appendChild(reactionsCheckbox);
+    toggleLabel.appendChild(toggleTrack);
+    toggleLabel.appendChild(toggleText);
+    reactionsGroupEl.appendChild(toggleLabel);
+
     controls.appendChild(formatGroup);
     controls.appendChild(themeGroup);
+    controls.appendChild(reactionsGroupEl);
     controls.appendChild(errorEl);
     controls.appendChild(statusEl);
     controls.appendChild(actions);
@@ -590,6 +667,7 @@ function mountAuthorArchiveCardModal(): void {
     }
 
     currentPayload = payload;
+    showReactions = true;
     lastTrigger = trigger;
     titleEl.textContent =
       payload.kind === 'quote'
@@ -621,7 +699,11 @@ function mountAuthorArchiveCardModal(): void {
     if (kind === 'profile' && archiveConfig?.profile) {
       payload = { kind: 'profile', ...archiveConfig.profile };
     } else if (kind === 'quote' && archiveConfig?.quote) {
-      payload = { kind: 'quote', ...archiveConfig.quote };
+      payload = {
+        kind: 'quote',
+        ...archiveConfig.quote,
+        reactions: readLiveQuoteReactionsFromDom(archiveConfig.quote.reactions),
+      };
     } else if (kind === 'article') {
       const articleId = trigger.dataset.penalisArticleId ?? '';
       if (articleId !== '') {
