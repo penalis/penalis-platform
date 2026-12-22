@@ -4,7 +4,7 @@ Tags: writing, dashboard, editorial, publishing, community
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 2.17.1
+Stable tag: 2.18.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,11 @@ by MIME type and by inspecting the image header (`getimagesize()`), so SVG and
 renamed executable files are rejected.
 
 == Changelog ==
+
+= 2.18.0 =
+* Feature: Add seasonal Penalis Wrapped (`/dashboard/?view=recap`) — a personal annual publishing recap for active writers with a fullscreen 9:16 Instagram-Story-style viewer, auto-advancing progress bars with pause/play controls, 12-month publishing rhythm chart, top read work spotlight, writing persona with bundled transparent WebP character illustrations, and a Ringkasan highlight banner.
+* Feature: Add Story-only (`1080x1920`, `9:16`) Canvas share card export for Penalis Wrapped inside the unified Share Card modal across all three editorial themes (`Kertas`, `Senja`, `Malam`) with automatic `#PenalisWrapped` caption copy.
+* Admin & API: Add seasonal Penalis Wrapped toggle and configurable calendar year under Penalis → Pengaturan → Umum & Halaman, backed by read-only `Penalis_Writer_Recap` aggregation (no custom tables, transient-cached) and `GET /penalis/v1/recap`.
 
 = 2.17.1 =
 * Route all frontend logout URLs and non-staff profile edit URLs through `/dashboard/` with validated `redirect_to` support so the custom staff login slug and `/wp-admin/profile.php` are never exposed on public pages.
