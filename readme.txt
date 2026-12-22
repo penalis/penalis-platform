@@ -4,7 +4,7 @@ Tags: writing, dashboard, editorial, publishing, community
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 2.18.1
+Stable tag: 2.19.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,11 @@ by MIME type and by inspecting the image header (`getimagesize()`), so SVG and
 renamed executable files are rejected.
 
 == Changelog ==
+
+= 2.19.0 =
+* Feature: Add ephemeral Facebook-style reactions (`Like`, `Love`, `Haha`, `Wow`, `Sad`, `Angry`) to `#KalimatHariIni` on `/kalimat-hari-ini/` with a hybrid UI (active 1-tap reaction pills plus a compact floating 6-SVG picker), optimistic updates, and cache-safe guest + logged-in support via quote-scoped cookies, per-IP atomic rate limiting (`quote_reaction_ip`), and per-author MySQL advisory locks.
+* Feature: Add **Terpopuler** (`popular`) sort mode to `/kalimat-hari-ini/` (ordering active quotes by total reactions descending) and display a read-only reaction summary on the writer's active `#KalimatHariIni` card in `/dashboard/`.
+* API: Add `POST /penalis/v1/quotes/{user_id}/reaction` (`no-store, private`) and expose per-quote `reactions` and visitor `userReaction` in `GET /penalis/v1/quotes` (`no-store, private`).
 
 = 2.18.1 =
 * Fix: Preserve offloaded cross-origin media URLs (such as Cloudflare R2 via Penalis Media) for share card featured images, avatars, dashboard article summaries, open-event banner thumbnails, and custom brand attachments instead of rewriting them to the site origin, while keeping same-origin normalization for bundled plugin assets.
