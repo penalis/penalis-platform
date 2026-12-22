@@ -4,7 +4,7 @@ Tags: writing, dashboard, editorial, publishing, community
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 2.19.0
+Stable tag: 2.20.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,10 @@ by MIME type and by inspecting the image header (`getimagesize()`), so SVG and
 renamed executable files are rejected.
 
 == Changelog ==
+
+= 2.20.0 =
+* Feature: Add cache-safe standalone interactive `#KalimatHariIni` reaction controls (`Penalis_Daily_Quote_Reactions::render_controls()`, `assets/js/quote-reactions.js`, `assets/css/quote-reactions.css`) for server-rendered surfaces including the author profile archive (`/author/<username>/`) and `penalis-theme`'s homepage strip.
+* Feature: Render active `#KalimatHariIni` reaction pills as crisp 1080px Canvas 2D vector icons on quote Share Cards (Story `9:16` and Feed `1:1` across `Kertas`, `Senja`, and `Malam`) with a live **Tampilkan reaksi** toggle in both the React and author-archive Share Card modals.
 
 = 2.19.0 =
 * Feature: Add ephemeral Facebook-style reactions (`Like`, `Love`, `Haha`, `Wow`, `Sad`, `Angry`) to `#KalimatHariIni` on `/kalimat-hari-ini/` with a hybrid UI (active 1-tap reaction pills plus a compact floating 6-SVG picker), optimistic updates, and cache-safe guest + logged-in support via quote-scoped cookies, per-IP atomic rate limiting (`quote_reaction_ip`), and per-author MySQL advisory locks.
