@@ -14,6 +14,13 @@ import {
   validateRemovalReason,
 } from '../lib/dailyQuote';
 import {
+  activeQuoteReactions,
+  applyOptimisticQuoteReaction,
+  emptyQuoteReactionSummary,
+  getQuoteReactionLabel,
+  normalizeQuoteReactionType,
+} from '../lib/quoteReactions';
+import {
   buildQuotesApiUrl,
   buildQuotesSearchString,
   normalizeQuotesSort,
@@ -24,6 +31,7 @@ import {
 describe('quotes query helpers', () => {
   it('normalizes sort modes with safe fallback', () => {
     expect(normalizeQuotesSort('newest')).toBe('newest');
+    expect(normalizeQuotesSort('popular')).toBe('popular');
     expect(normalizeQuotesSort('oldest')).toBe('oldest');
     expect(normalizeQuotesSort('random')).toBe('random');
     expect(normalizeQuotesSort('unknown')).toBe('newest');
@@ -116,5 +124,47 @@ describe('dailyQuote shared helpers', () => {
     expect(validateRemovalReason('   ')).not.toBe('');
     expect(validateRemovalReason('a'.repeat(DAILY_QUOTE_REASON_MAX_LENGTH))).toBe('');
     expect(validateRemovalReason('a'.repeat(DAILY_QUOTE_REASON_MAX_LENGTH + 1))).not.toBe('');
+  });
+});
+
+describe('quoteReactions helpers', () => {
+  it('normalizes allowed Facebook-style reaction slugs and labels', () => {
+    expect(normalizeQuoteReactionType(' LOVE ')).toBe('love');
+    expect(normalizeQuoteReactionType('angry')).toBe('angry');
+    expect(normalizeQuoteReactionType('clap')).toBe('');
+    expect(normalizeQuoteReactionType(null)).toBe('');
+    expect(getQuoteReactionLabel('haha')).toBe('Haha');
+  });
+
+  it('applies optimistic add, switch, and undo transitions accurately', () => {
+    const start = emptyQuoteReactionSummary();
+    const added = applyOptimisticQuoteReaction(start, '', 'love');
+    expect(added.userReaction).toBe('love');
+    expect(added.reactions.counts.love).toBe(1);
+    expect(added.reactions.total).toBe(1);
+
+    const switched = applyOptimisticQuoteReaction(added.reactions, added.userReaction, 'wow');
+    expect(switched.userReaction).toBe('wow');
+    expect(switched.reactions.counts.love).toBe(0);
+    expect(switched.reactions.counts.wow).toBe(1);
+    expect(switched.reactions.total).toBe(1);
+
+    const undone = applyOptimisticQuoteReaction(switched.reactions, switched.userReaction, 'wow');
+    expect(undone.userReaction).toBe('');
+    expect(undone.reactions.counts.wow).toBe(0);
+    expect(undone.reactions.total).toBe(0);
+  });
+
+  it('sorts active reactions by count descending with canonical tie-break', () => {
+    const active = activeQuoteReactions({
+      counts: { like: 2, love: 5, haha: 0, wow: 2, sad: 1, angry: 0 },
+      total: 10,
+    });
+    expect(active.map((item) => `${item.type}:${item.count}`)).toEqual([
+      'love:5',
+      'like:2',
+      'wow:2',
+      'sad:1',
+    ]);
   });
 });

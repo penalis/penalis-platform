@@ -7,6 +7,13 @@ import {
 } from '../lib/dailyQuote';
 import { formatNumber } from '../lib/format';
 import {
+  applyOptimisticQuoteReaction,
+  getQuoteReactionLabel,
+  normalizeQuoteReactionType,
+  type QuoteReactionType,
+} from '../lib/quoteReactions';
+import { QuoteReactions } from './QuoteReactions';
+import {
   buildQuotesApiUrl,
   buildQuotesSearchString,
   normalizeQuotesSort,
@@ -15,7 +22,12 @@ import {
   parseQuotesQuery,
   type QuotesFilterState,
 } from './query';
-import type { PublicDailyQuoteItem, PublicDailyQuotesResponse, QuotesSortMode } from './types';
+import type {
+  PublicDailyQuoteItem,
+  PublicDailyQuotesResponse,
+  QuoteReactionResponse,
+  QuotesSortMode,
+} from './types';
 
 function SearchIcon(): React.ReactElement {
   return (
@@ -70,8 +82,10 @@ export function QuotesDirectory(): React.ReactElement {
   const [error, setError] = useState<string>('');
   const [statusAnnouncement, setStatusAnnouncement] = useState<string>('');
   const [shareTarget, setShareTarget] = useState<PublicDailyQuoteItem | null>(null);
+  const [busyReactions, setBusyReactions] = useState<Record<number, boolean>>({});
 
   const abortRef = useRef<AbortController | null>(null);
+  const busyReactionsRef = useRef<Set<number>>(new Set());
 
   // Debounce search input into active filter state.
   useEffect(() => {
@@ -117,6 +131,7 @@ export function QuotesDirectory(): React.ReactElement {
         const url = buildQuotesApiUrl(restUrl, filter, targetPage, perPage);
         const response = await fetch(url, {
           method: 'GET',
+          credentials: 'same-origin',
           headers: { Accept: 'application/json' },
           signal: controller.signal,
         });
@@ -176,6 +191,105 @@ export function QuotesDirectory(): React.ReactElement {
     }
     void fetchQuotes(page + 1, true);
   };
+
+  const handleReact = useCallback(
+    async (authorId: number, type: QuoteReactionType) => {
+      if (busyReactionsRef.current.has(authorId)) {
+        return;
+      }
+
+      const target = items.find((entry) => entry.authorId === authorId);
+      if (!target) {
+        return;
+      }
+
+      const prevReactions = target.reactions;
+      const prevUserReaction = normalizeQuoteReactionType(target.userReaction);
+      const optimistic = applyOptimisticQuoteReaction(prevReactions, prevUserReaction, type);
+
+      busyReactionsRef.current.add(authorId);
+      setBusyReactions((prev) => ({ ...prev, [authorId]: true }));
+      setItems((prev) =>
+        prev.map((entry) =>
+          entry.authorId === authorId
+            ? {
+                ...entry,
+                reactions: optimistic.reactions,
+                userReaction: optimistic.userReaction,
+              }
+            : entry,
+        ),
+      );
+
+      try {
+        const endpoint = `${restUrl.replace(/\/+$/, '')}/quotes/${authorId}/reaction`;
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({ type }),
+        });
+
+        const payload = (await response.json().catch(() => null)) as
+          | QuoteReactionResponse
+          | { message?: string }
+          | null;
+
+        if (!response.ok || !payload || !('reactions' in payload)) {
+          const message =
+            payload && 'message' in payload && typeof payload.message === 'string'
+              ? payload.message
+              : 'Reaksi gagal disimpan. Silakan coba lagi.';
+          throw new Error(message);
+        }
+
+        const nextUserReaction = normalizeQuoteReactionType(payload.userReaction);
+        setItems((prev) =>
+          prev.map((entry) =>
+            entry.authorId === authorId
+              ? {
+                  ...entry,
+                  reactions: payload.reactions,
+                  userReaction: nextUserReaction,
+                }
+              : entry,
+          ),
+        );
+
+        setStatusAnnouncement(
+          nextUserReaction !== ''
+            ? `Reaksi ${getQuoteReactionLabel(nextUserReaction)} diberikan pada kalimat ${target.displayName}.`
+            : `Reaksi pada kalimat ${target.displayName} dibatalkan.`,
+        );
+      } catch (err) {
+        setItems((prev) =>
+          prev.map((entry) =>
+            entry.authorId === authorId
+              ? {
+                  ...entry,
+                  reactions: prevReactions,
+                  userReaction: prevUserReaction,
+                }
+              : entry,
+          ),
+        );
+        setStatusAnnouncement(
+          err instanceof Error ? err.message : 'Reaksi gagal disimpan. Silakan coba lagi.',
+        );
+      } finally {
+        busyReactionsRef.current.delete(authorId);
+        setBusyReactions((prev) => {
+          const next = { ...prev };
+          delete next[authorId];
+          return next;
+        });
+      }
+    },
+    [items, restUrl],
+  );
 
   const hasActiveSearch = filter.search !== '';
   const showWriterCta = !isStaff && (canWrite || currentUserId === 0);
@@ -241,6 +355,7 @@ export function QuotesDirectory(): React.ReactElement {
                 aria-label="Urutkan #KalimatHariIni"
               >
                 <option value="newest">Terbaru</option>
+                <option value="popular">Terpopuler</option>
                 <option value="oldest">Terlama</option>
                 <option value="random">Terkeren (tapi boong)</option> {/* this copy is easter egg */}
               </select>
@@ -379,6 +494,14 @@ export function QuotesDirectory(): React.ReactElement {
                       <p className="penalis-quote-card__text">{item.text}</p>
                       <span className="penalis-quote-card__hashtag">#KalimatHariIni</span>
                     </div>
+
+                    <QuoteReactions
+                      authorName={item.displayName}
+                      reactions={item.reactions}
+                      userReaction={normalizeQuoteReactionType(item.userReaction)}
+                      busy={Boolean(busyReactions[item.authorId])}
+                      onReact={(type) => void handleReact(item.authorId, type)}
+                    />
 
                     <div className="penalis-quote-card__foot">
                       <span className="penalis-quote-card__expiry">

@@ -21,10 +21,12 @@ import {
   normalizeDailyQuote,
   validateDailyQuoteInput,
 } from '../../lib/dailyQuote';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTime, formatNumber } from '../../lib/format';
+import { activeQuoteReactions } from '../../lib/quoteReactions';
 import type { Account, WriterDailyQuoteState } from '../../lib/types';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Icon } from '../../components/icons';
+import { QuoteReactionIcon } from '../../components/QuoteReactionIcons';
 import { ShareCardModal } from '../../components/ShareCardModal';
 import { useToast } from '../../components/toastContext';
 import { ErrorBanner, Notice, Panel, Spinner, StatusBadge, VerifiedWriterBadge } from '../../components/ui';
@@ -240,6 +242,40 @@ export function DailyQuotePanel({ account }: { account: Account }) {
                 <span className="penalis-daily-quote-hashtag">#KalimatHariIni</span>
                 <StatusBadge status="active" label="Sedang tayang" />
               </div>
+              {(() => {
+                const reactionItems = activeQuoteReactions(activeQuote.reactions);
+                const totalReactions = activeQuote.reactions?.total ?? 0;
+                return (
+                  <div
+                    className="penalis-daily-quote-reactions"
+                    aria-label="Ringkasan reaksi pembaca"
+                  >
+                    {reactionItems.length > 0 ? (
+                      <>
+                        <div className="penalis-daily-quote-reactions__pills">
+                          {reactionItems.map((entry) => (
+                            <span
+                              key={entry.type}
+                              className="penalis-daily-quote-reactions__pill"
+                              title={`${entry.label}: ${formatNumber(entry.count)}`}
+                            >
+                              <QuoteReactionIcon type={entry.type} size={14} />
+                              <span>{formatNumber(entry.count)}</span>
+                            </span>
+                          ))}
+                        </div>
+                        <span className="penalis-daily-quote-reactions__total">
+                          {formatNumber(totalReactions)} reaksi
+                        </span>
+                      </>
+                    ) : (
+                      <span className="penalis-daily-quote-reactions__empty">
+                        Belum ada reaksi dari pembaca
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
 
             <div className="penalis-daily-quote-active__actions">

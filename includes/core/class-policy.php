@@ -1280,7 +1280,7 @@ final class Penalis_Policy {
 	 * @return string
 	 */
 	public static function normalize_daily_quotes_sort( $sort ) {
-		$allowed = array( 'newest', 'oldest', 'random' );
+		$allowed = array( 'newest', 'oldest', 'popular', 'random' );
 
 		if ( is_string( $sort ) && in_array( $sort, $allowed, true ) ) {
 			return $sort;
@@ -1314,6 +1314,18 @@ final class Penalis_Policy {
 				$created_b = isset( $b['createdAt'] ) ? (int) $b['createdAt'] : 0;
 				$id_a      = isset( $a['authorId'] ) ? (int) $a['authorId'] : 0;
 				$id_b      = isset( $b['authorId'] ) ? (int) $b['authorId'] : 0;
+
+				if ( 'popular' === $mode ) {
+					$total_a = isset( $a['reactions']['total'] ) ? (int) $a['reactions']['total'] : 0;
+					$total_b = isset( $b['reactions']['total'] ) ? (int) $b['reactions']['total'] : 0;
+					if ( $total_a !== $total_b ) {
+						return $total_b <=> $total_a;
+					}
+					if ( $created_a !== $created_b ) {
+						return $created_b <=> $created_a;
+					}
+					return $id_a <=> $id_b;
+				}
 
 				if ( 'oldest' === $mode ) {
 					if ( $created_a !== $created_b ) {

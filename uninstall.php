@@ -34,6 +34,7 @@ delete_metadata( 'user', 0, '_penalis_legacy_avatar_id', '', true );
 delete_metadata( 'user', 0, '_penalis_daily_quote', '', true );
 delete_metadata( 'user', 0, '_penalis_daily_quote_expires', '', true );
 delete_metadata( 'user', 0, '_penalis_daily_quote_publishes', '', true );
+delete_metadata( 'user', 0, '_penalis_daily_quote_reactions', '', true );
 delete_metadata( 'user', 0, '_penalis_onboarding_dismissed', '', true );
 
 // Remove derived standalone avatar files when the site owner opted into data removal.

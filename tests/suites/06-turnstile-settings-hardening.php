@@ -757,7 +757,7 @@ $_SERVER = $penalis_original_server;
 $penalis_defaults = Penalis_Rate_Limiter::defaults();
 penalis_same( 5, $penalis_defaults['registration_ip']['limit'], 'Registration allows five attempts by default.' );
 penalis_same( HOUR_IN_SECONDS, $penalis_defaults['registration_ip']['window'], 'Default windows are one hour.' );
-penalis_same( 16, count( $penalis_defaults ), 'Every throttled action has a rule.' );
+penalis_same( 17, count( $penalis_defaults ), 'Every throttled action has a rule.' );
 
 $GLOBALS['penalis_test_options']['penalis_rate_limits'] = array(
 	'registration_ip' => array(

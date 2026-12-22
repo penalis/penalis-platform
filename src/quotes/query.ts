@@ -8,7 +8,7 @@ export interface QuotesFilterState {
   sort: QuotesSortMode;
 }
 
-const VALID_SORTS: ReadonlyArray<QuotesSortMode> = ['newest', 'oldest', 'random'];
+const VALID_SORTS: ReadonlyArray<QuotesSortMode> = ['newest', 'popular', 'oldest', 'random'];
 
 export function normalizeQuotesSort(value: string | null | undefined): QuotesSortMode {
   if (value && (VALID_SORTS as ReadonlyArray<string>).includes(value)) {

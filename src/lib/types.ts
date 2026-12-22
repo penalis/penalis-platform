@@ -2,6 +2,8 @@
  * Types shared by the dashboard application.
  */
 
+import type { QuoteReactionSummary } from './quoteReactions';
+
 export type AccountStatus =
   | 'pending_verification'
   | 'active'
@@ -453,6 +455,7 @@ export interface DailyQuote {
   text: string;
   createdAt: number;
   expiresAt: number;
+  reactions?: QuoteReactionSummary;
 }
 
 export interface DailyQuoteQuota {

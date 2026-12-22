@@ -253,8 +253,11 @@ final class Penalis_Daily_Quotes {
 		$ttl       = Penalis_Config::quote_ttl_seconds();
 		$limit     = (int) $editorial['quote_daily_limit'];
 		$active    = self::get_active_for_user( $user_id, $now );
-		$log       = get_user_meta( $user_id, self::META_PUBLISH_LOG, true );
-		$quota     = Penalis_Policy::daily_quote_rate_state( $log, $now, $limit, $ttl );
+		if ( null !== $active ) {
+			$active['reactions'] = Penalis_Daily_Quote_Reactions::get_summary( $user_id, (int) $active['createdAt'] );
+		}
+		$log   = get_user_meta( $user_id, self::META_PUBLISH_LOG, true );
+		$quota = Penalis_Policy::daily_quote_rate_state( $log, $now, $limit, $ttl );
 
 		return array(
 			'enabled'    => $enabled,
@@ -369,6 +372,7 @@ final class Penalis_Daily_Quotes {
 				update_user_meta( $user_id, self::META_QUOTE, $record );
 				update_user_meta( $user_id, self::META_EXPIRES, $expires_at );
 				update_user_meta( $user_id, self::META_PUBLISH_LOG, $timestamps );
+				Penalis_Daily_Quote_Reactions::clear_for_user( $user_id );
 
 				self::invalidate_cache();
 
@@ -529,6 +533,7 @@ final class Penalis_Daily_Quotes {
 			static function () use ( $user_id, $now ) {
 				delete_user_meta( $user_id, self::META_QUOTE );
 				delete_user_meta( $user_id, self::META_EXPIRES );
+				Penalis_Daily_Quote_Reactions::clear_for_user( $user_id );
 
 				self::invalidate_cache();
 
@@ -597,6 +602,7 @@ final class Penalis_Daily_Quotes {
 
 				delete_user_meta( $user_id, self::META_QUOTE );
 				delete_user_meta( $user_id, self::META_EXPIRES );
+				Penalis_Daily_Quote_Reactions::clear_for_user( $user_id );
 
 				self::invalidate_cache();
 
@@ -662,6 +668,13 @@ final class Penalis_Daily_Quotes {
 		$total  = count( $sorted );
 		$offset = ( $page - 1 ) * $per_page;
 		$items  = array_slice( $sorted, $offset, $per_page );
+
+		foreach ( $items as $index => $item ) {
+			$items[ $index ]['userReaction'] = Penalis_Daily_Quote_Reactions::read_cookie_reaction(
+				(int) $item['authorId'],
+				(int) $item['createdAt']
+			);
+		}
 
 		return array(
 			'items'    => array_values( $items ),
@@ -739,6 +752,7 @@ final class Penalis_Daily_Quotes {
 				'authorUrl'   => esc_url_raw( get_author_posts_url( $user_id, $user->user_nicename ) ),
 				'isVerified'  => Penalis_Authors::is_user_verified( $user_id ),
 				'isSenator'   => Penalis_Authors::is_user_senator( $user_id ),
+				'reactions'   => Penalis_Daily_Quote_Reactions::get_summary( $user_id, (int) $active['createdAt'] ),
 			);
 		}
 
@@ -796,6 +810,7 @@ final class Penalis_Daily_Quotes {
 		$watched = array(
 			self::META_QUOTE,
 			self::META_EXPIRES,
+			Penalis_Daily_Quote_Reactions::META_REACTIONS,
 			Penalis_Account_Status::META_STATUS,
 			Penalis_Account_Status::META_ACCESS,
 			Penalis_Account_Status::META_SENATOR,

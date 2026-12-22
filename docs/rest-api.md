@@ -6,8 +6,7 @@ notifications, and dashboard helpers.
 
 All responses under `penalis/v1` send `Cache-Control: no-store, private, max-age=0`,
 except `GET /penalis/v1/authors` (for deterministic sort modes), which is public and sends
-`Cache-Control: public, max-age=120`, and anonymous `GET /penalis/v1/quotes`
-(when `sort` is not `random`), which sends `Cache-Control: public, max-age=30`.
+`Cache-Control: public, max-age=120`.
 Authenticated requests use WordPress login cookies and the `wp_rest` nonce in
 the `X-WP-Nonce` header.
 
@@ -35,7 +34,8 @@ that prevent account enumeration.
 | `/account/email/confirm` | `POST` | `confirm_email_change` | Consume `challenge_id` + `code`, re-verify availability, update `user_email`, and terminate sessions on other devices (`destroy_others`) while keeping the active browser signed in |
 | `/account/email/resend` | `POST` | `resend_email_change` | Re-issue the code for the pending address without repeating the password |
 | `/authors` | `GET` | `handle_public_authors` | Public paginated directory of `penalis_writer` and `contributor` accounts with `>= 1` published post (excluding `suspended`), including each author's `postCount`, total published `views`, `isVerified`, and `isSenator` (plus `totalSenator`). Supports `search`, `sort` (`most_posts`, `least_posts`, `most_views`, `least_views`, `name_asc`, `name_desc`, `random`), `verified`, `senator`, `page`, and `per_page` (default `100`, max `100`) |
-| `/quotes` | `GET` | `handle_public_quotes` | Public paginated showcase of currently active 24-hour `#KalimatHariIni` entries from active writers (excluding expired entries and `suspended` accounts). Supports `search` (matches quote text, display name, or username), `sort` (`newest`, `oldest`, `random`), `page`, and `per_page` (default `24`, max `50`) |
+| `/quotes` | `GET` | `handle_public_quotes` | Public (`no-store`) paginated showcase of currently active 24-hour `#KalimatHariIni` entries from active writers (excluding expired entries and `suspended` accounts), including each quote's `reactions` (`counts`, `total`) and cookie-backed `userReaction`. Supports `search` (matches quote text, display name, or username), `sort` (`newest`, `popular`, `oldest`, `random`), `page`, and `per_page` (default `24`, max `50`) |
+| `/quotes/(?P<user_id>\d+)/reaction` | `POST` | `Penalis_Daily_Quote_Reactions::handle_post_reaction` | Public (`no-store`, per-IP rate-limited `quote_reaction_ip`): toggle, undo, or switch `type` (`like` \| `love` \| `haha` \| `wow` \| `sad` \| `angry`) on an active `#KalimatHariIni` inside a per-author advisory lock; persists a quote-scoped cookie (`penalis_qreact_{user_id}`) and returns `{ authorId, reactions, userReaction }` |
 | `/posts/(?P<id>\d+)/reaction` | `GET` | `Penalis_Reactions::handle_get_reaction` | Public (`no-store`): return current `like` and `dislike` counts and the visitor's cookie-backed `userReaction` (`like`, `dislike`, or `null`) for a published `post` (`404` otherwise) |
 | `/posts/(?P<id>\d+)/reaction` | `POST` | `Penalis_Reactions::handle_post_reaction` | Public (`no-store`, per-IP rate-limited `post_reaction_ip`): toggle, undo, or switch `type` (`like` \| `dislike`) on a published `post` inside a per-post advisory lock; updates the visitor reaction cookie and returns updated counts |
 | `/posts/(?P<id>\d+)/reaction` | `PUT` / `PATCH` | `Penalis_Reactions::handle_admin_update_reaction` | Administrator-only (`manage_options`): override `like` and `dislike` counts on a `post` from the Block Editor sidebar panel |

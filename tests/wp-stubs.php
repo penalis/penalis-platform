@@ -2290,6 +2290,15 @@ if ( ! class_exists( 'WP_REST_Response' ) ) {
 		public function header( $key, $value ) {
 			$this->headers[ (string) $key ] = (string) $value;
 		}
+
+		/**
+		 * Return all response headers.
+		 *
+		 * @return array<string,string>
+		 */
+		public function get_headers() {
+			return $this->headers;
+		}
 	}
 }
 

@@ -1,4 +1,6 @@
-export type QuotesSortMode = 'newest' | 'oldest' | 'random';
+import type { QuoteReactionSummary, QuoteReactionType } from '../lib/quoteReactions';
+
+export type QuotesSortMode = 'newest' | 'popular' | 'oldest' | 'random';
 
 export interface PublicDailyQuoteItem {
   authorId: number;
@@ -11,6 +13,14 @@ export interface PublicDailyQuoteItem {
   authorUrl: string;
   isVerified: boolean;
   isSenator: boolean;
+  reactions?: QuoteReactionSummary;
+  userReaction?: QuoteReactionType | '';
+}
+
+export interface QuoteReactionResponse {
+  authorId: number;
+  reactions: QuoteReactionSummary;
+  userReaction: QuoteReactionType | '';
 }
 
 export interface PublicDailyQuotesResponse {

@@ -1093,6 +1093,45 @@ html[data-theme="dark"] .penalis-event-banner {
   line-height: 1.35;
 }
 
+.penalis-daily-quote-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--penalis-border);
+}
+
+.penalis-daily-quote-reactions__pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.penalis-daily-quote-reactions__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.18rem 0.48rem;
+  border: 1px solid var(--penalis-border);
+  border-radius: 9999px;
+  background: var(--penalis-surface);
+  color: var(--penalis-text);
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.penalis-daily-quote-reactions__total,
+.penalis-daily-quote-reactions__empty {
+  font-size: 0.78rem;
+  color: var(--penalis-muted);
+}
+
 .penalis-daily-quote-form__actions {
   display: flex;
   flex-wrap: wrap;

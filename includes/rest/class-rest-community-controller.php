@@ -201,6 +201,26 @@ final class Penalis_Rest_Community_Controller {
 				),
 			)
 		);
+
+		register_rest_route(
+			$route_namespace,
+			'/quotes/(?P<user_id>\d+)/reaction',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( 'Penalis_Daily_Quote_Reactions', 'handle_post_reaction' ),
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'user_id' => array(
+						'type'     => 'integer',
+						'required' => true,
+					),
+					'type'    => array(
+						'type'     => 'string',
+						'required' => true,
+					),
+				),
+			)
+		);
 	}
 
 	/**
@@ -322,7 +342,12 @@ final class Penalis_Rest_Community_Controller {
 			)
 		);
 
-		return rest_ensure_response( $result );
+		$response = rest_ensure_response( $result );
+		if ( $response instanceof WP_REST_Response ) {
+			$response->header( 'Cache-Control', 'no-store, private' );
+		}
+
+		return $response;
 	}
 
 	/**

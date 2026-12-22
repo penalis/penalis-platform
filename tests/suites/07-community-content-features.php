@@ -258,6 +258,115 @@ penalis_same(
 );
 penalis_same( 1, Penalis_Editorial_Notifications::count_unread( 502 ), 'Quote takedown notification increments unread count.' );
 Penalis_Editorial_Notifications::mark_read( 502, $penalis_q_notifs[0]['id'] );
+
+// #KalimatHariIni Reactions (Facebook-style 6 reactions + popular sort + lifecycle reset).
+penalis_same(
+	array( 'like', 'love', 'haha', 'wow', 'sad', 'angry' ),
+	Penalis_Daily_Quote_Reactions::types(),
+	'Quote reactions expose all 6 Facebook-style reaction slugs in canonical order.'
+);
+penalis_same( 'love', Penalis_Daily_Quote_Reactions::normalize_type( ' LOVE ' ), 'Quote reaction type normalizes case and whitespace.' );
+penalis_same( '', Penalis_Daily_Quote_Reactions::normalize_type( 'clap' ), 'Unsupported quote reaction type normalizes to empty string.' );
+
+$penalis_qr_t1 = Penalis_Daily_Quote_Reactions::compute_transition( '', 'love' );
+penalis_same( 'love', $penalis_qr_t1['next'], 'Fresh quote reaction activates requested type.' );
+penalis_same( array( 'love' => 1 ), $penalis_qr_t1['deltas'], 'Fresh quote reaction increments requested type by 1.' );
+
+$penalis_qr_t2 = Penalis_Daily_Quote_Reactions::compute_transition( 'love', 'haha' );
+penalis_same( 'haha', $penalis_qr_t2['next'], 'Switching quote reaction updates active type.' );
+penalis_same(
+	array(
+		'love' => -1,
+		'haha' => 1,
+	),
+	$penalis_qr_t2['deltas'],
+	'Switching quote reaction decrements previous type and increments new type.'
+);
+
+$penalis_qr_t3 = Penalis_Daily_Quote_Reactions::compute_transition( 'haha', 'haha' );
+penalis_same( '', $penalis_qr_t3['next'], 'Clicking active quote reaction undoes it.' );
+penalis_same( array( 'haha' => -1 ), $penalis_qr_t3['deltas'], 'Undoing quote reaction decrements active type by 1.' );
+
+penalis_same(
+	'wow',
+	Penalis_Daily_Quote_Reactions::read_cookie_reaction( 501, 1700000000, array( 'penalis_qreact_501' => '1700000000:wow' ) ),
+	'Quote reaction cookie matches active quote created_at.'
+);
+penalis_same(
+	'',
+	Penalis_Daily_Quote_Reactions::read_cookie_reaction( 501, 1700000100, array( 'penalis_qreact_501' => '1700000000:wow' ) ),
+	'Quote reaction cookie from an earlier quote is ignored.'
+);
+penalis_same(
+	'',
+	Penalis_Daily_Quote_Reactions::read_cookie_reaction( 501, 1700000000, array( 'penalis_qreact_501' => '1700000000:none' ) ),
+	'Quote reaction cookie with none marker resolves to empty string.'
+);
+
+// Publish fresh quotes for 501 and 502 and verify reaction counters, writer state, popular sort, and reset on delete.
+$penalis_qr_now = time();
+delete_user_meta( 501, Penalis_Daily_Quotes::META_PUBLISH_LOG );
+delete_user_meta( 502, Penalis_Daily_Quotes::META_PUBLISH_LOG );
+Penalis_Daily_Quotes::delete_for_user( 501, $penalis_qr_now );
+Penalis_Daily_Quotes::delete_for_user( 502, $penalis_qr_now );
+Penalis_Daily_Quotes::publish( 501, 'Kalimat pertama untuk reaksi', $penalis_qr_now - 120 );
+Penalis_Daily_Quotes::publish( 502, 'Kalimat kedua lebih baru', $penalis_qr_now - 60 );
+
+$penalis_qr_invalid = Penalis_Daily_Quote_Reactions::apply_reaction( 501, 'unknown', '', $penalis_qr_now );
+penalis_assert( is_wp_error( $penalis_qr_invalid ) && 'penalis_invalid_reaction' === $penalis_qr_invalid->get_error_code(), 'Invalid quote reaction type is rejected.' );
+
+$penalis_qr_missing = Penalis_Daily_Quote_Reactions::apply_reaction( 503, 'like', '', $penalis_qr_now );
+penalis_assert( is_wp_error( $penalis_qr_missing ) && 'penalis_quote_not_found' === $penalis_qr_missing->get_error_code(), 'Reacting to an inactive/missing quote returns 404.' );
+
+$penalis_qr_a = Penalis_Daily_Quote_Reactions::apply_reaction( 501, 'love', '', $penalis_qr_now );
+penalis_same( 1, $penalis_qr_a['counts']['love'], 'Applying love increments love count.' );
+penalis_same( 1, $penalis_qr_a['total'], 'Total quote reactions updates to 1.' );
+penalis_same( 'love', $penalis_qr_a['userReaction'], 'Returned userReaction reflects applied reaction.' );
+
+$penalis_qr_b = Penalis_Daily_Quote_Reactions::apply_reaction( 501, 'haha', '', $penalis_qr_now );
+penalis_same( 1, $penalis_qr_b['counts']['haha'], 'Second visitor reaction increments haha count.' );
+penalis_same( 2, $penalis_qr_b['total'], 'Total quote reactions updates to 2.' );
+
+$penalis_qr_switch = Penalis_Daily_Quote_Reactions::apply_reaction( 501, 'sad', 'haha', $penalis_qr_now );
+penalis_same( 0, $penalis_qr_switch['counts']['haha'], 'Switching reaction decrements previous haha count.' );
+penalis_same( 1, $penalis_qr_switch['counts']['sad'], 'Switching reaction increments new sad count.' );
+penalis_same( 2, $penalis_qr_switch['total'], 'Total remains 2 after switching.' );
+
+$penalis_qr_undo = Penalis_Daily_Quote_Reactions::apply_reaction( 501, 'sad', 'sad', $penalis_qr_now );
+penalis_same( 0, $penalis_qr_undo['counts']['sad'], 'Undoing sad decrements sad count to 0.' );
+penalis_same( 1, $penalis_qr_undo['total'], 'Total decrements to 1 after undo.' );
+penalis_same( '', $penalis_qr_undo['userReaction'], 'Undo clears userReaction.' );
+
+$penalis_qr_c = Penalis_Daily_Quote_Reactions::apply_reaction( 501, 'angry', '', $penalis_qr_now );
+penalis_same( 2, $penalis_qr_c['total'], 'Author 501 now has 2 total reactions.' );
+Penalis_Daily_Quote_Reactions::apply_reaction( 502, 'like', '', $penalis_qr_now );
+
+$penalis_writer_state_qr = Penalis_Daily_Quotes::get_writer_state( 501, $penalis_qr_now );
+penalis_same( 2, $penalis_writer_state_qr['quote']['reactions']['total'], 'Writer dashboard quote state includes total reactions.' );
+penalis_same( 1, $penalis_writer_state_qr['quote']['reactions']['counts']['love'], 'Writer dashboard quote state includes per-type reaction counts.' );
+
+$penalis_feed_popular = Penalis_Daily_Quotes::query_quotes( array( 'sort' => 'popular' ), $penalis_qr_now );
+penalis_same( 501, $penalis_feed_popular['items'][0]['authorId'], 'Popular sort places quote with more reactions first even when older.' );
+penalis_same( 502, $penalis_feed_popular['items'][1]['authorId'], 'Popular sort places quote with fewer reactions second.' );
+penalis_same( 2, $penalis_feed_popular['items'][0]['reactions']['total'], 'Feed item exposes reactions total.' );
+
+$penalis_qr_rest = Penalis_Daily_Quote_Reactions::handle_post_reaction(
+	new WP_REST_Request(
+		'POST',
+		'/penalis/v1/quotes/502/reaction',
+		array(
+			'user_id' => 502,
+			'type'    => 'wow',
+		)
+	)
+);
+penalis_assert( $penalis_qr_rest instanceof WP_REST_Response, 'Quote reaction REST handler returns WP_REST_Response.' );
+penalis_same( 2, $penalis_qr_rest->get_data()['reactions']['total'], 'REST quote reaction increments total to 2.' );
+penalis_same( 'wow', $penalis_qr_rest->get_data()['userReaction'], 'REST quote reaction returns applied userReaction.' );
+penalis_same( 'no-store, private', $penalis_qr_rest->get_headers()['Cache-Control'] ?? '', 'REST quote reaction emits Cache-Control: no-store, private.' );
+
+Penalis_Daily_Quotes::delete_for_user( 502, $penalis_qr_now );
+penalis_same( '', get_user_meta( 502, Penalis_Daily_Quote_Reactions::META_REACTIONS, true ), 'Deleting a quote clears its stored reactions meta.' );
 penalis_same( 0, Penalis_Editorial_Notifications::count_unread( 502 ), 'Quote takedown notification can be marked read.' );
 
 // Attempting to moderate an already-removed quote returns 404 without adding a duplicate notification.

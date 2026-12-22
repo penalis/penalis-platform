@@ -592,16 +592,6 @@ final class Penalis_Rest_Api {
 			return $response;
 		}
 
-		if (
-			'/' . self::NAMESPACE_V1 . '/quotes' === $route &&
-			'GET' === strtoupper( (string) $request->get_method() ) &&
-			! is_user_logged_in() &&
-			'random' !== $request->get_param( 'sort' )
-		) {
-			$response->header( 'Cache-Control', 'public, max-age=30' );
-			return $response;
-		}
-
 		$response->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, private, max-age=0' );
 		$response->header( 'Pragma', 'no-cache' );
 		$response->header( 'X-Robots-Tag', 'noindex, nofollow' );
