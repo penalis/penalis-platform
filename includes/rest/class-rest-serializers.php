@@ -152,7 +152,7 @@ final class Penalis_Rest_Serializers {
 				),
 				'thumbnail'      => $thumbnail ? $thumbnail : '',
 				'coverUrl'       => is_string( $cover_raw ) && '' !== $cover_raw
-					? Penalis_Dashboard::ensure_same_origin_url( $cover_raw )
+					? esc_url_raw( $cover_raw )
 					: '',
 			)
 		);

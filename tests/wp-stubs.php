@@ -2387,6 +2387,10 @@ if ( ! function_exists( 'get_the_post_thumbnail_url' ) ) {
 	 * @return string
 	 */
 	function get_the_post_thumbnail_url( $post, $size = 'thumbnail' ) {
+		$id = $post instanceof WP_Post ? (int) $post->ID : (int) $post;
+		if ( $id > 0 && isset( $GLOBALS['penalis_test_thumbnail_urls'][ $id ] ) ) {
+			return (string) $GLOBALS['penalis_test_thumbnail_urls'][ $id ];
+		}
 		return '';
 	}
 }

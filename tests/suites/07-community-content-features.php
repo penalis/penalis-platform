@@ -368,11 +368,24 @@ penalis_same(
 	'clean_excerpt() inserts spaces at <br> and </p> boundaries so poetry lines do not glue together.'
 );
 
-$penalis_article_payload = Penalis_Article_Share::build_article_payload( $penalis_poem_post );
+$GLOBALS['penalis_test_thumbnail_urls'][710] = 'https://media.penalis.com/wp-content/uploads/2026/05/wayang.jpg';
+$penalis_article_payload                     = Penalis_Article_Share::build_article_payload( $penalis_poem_post );
+$penalis_article_summary                     = Penalis_Rest_Serializers::prepare_article_summary( $penalis_poem_post );
+unset( $GLOBALS['penalis_test_thumbnail_urls'][710] );
 penalis_same( 'Wayang Topeng', $penalis_article_payload['title'], 'build_article_payload() returns decoded article title.' );
 penalis_same( 'Erland Ramdhani', $penalis_article_payload['displayName'], 'build_article_payload() includes author display name.' );
 penalis_same( 'erland', $penalis_article_payload['username'], 'build_article_payload() includes author username.' );
 penalis_same( '22/05/2026', $penalis_article_payload['publishedLabel'], 'build_article_payload() formats publishedLabel as dd/mm/yyyy.' );
+penalis_same(
+	'https://media.penalis.com/wp-content/uploads/2026/05/wayang.jpg',
+	$penalis_article_payload['coverUrl'],
+	'build_article_payload() preserves offloaded cross-origin R2 cover URLs instead of rewriting to home_url().'
+);
+penalis_same(
+	'https://media.penalis.com/wp-content/uploads/2026/05/wayang.jpg',
+	$penalis_article_summary['coverUrl'],
+	'prepare_article_summary() preserves offloaded cross-origin R2 cover URLs instead of rewriting to home_url().'
+);
 
 $penalis_embed_first  = Penalis_Article_Share::render_embedded_payload( $penalis_poem_post );
 $penalis_embed_second = Penalis_Article_Share::render_embedded_payload( $penalis_poem_post );

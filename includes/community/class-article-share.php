@@ -160,7 +160,7 @@ final class Penalis_Article_Share {
 		$category   = Penalis_Author_Archive::get_primary_category( $post_id );
 		$cover_raw  = function_exists( 'get_the_post_thumbnail_url' ) ? get_the_post_thumbnail_url( $post, 'large' ) : '';
 		$cover_url  = is_string( $cover_raw ) && '' !== $cover_raw
-			? Penalis_Dashboard::ensure_same_origin_url( $cover_raw )
+			? esc_url_raw( $cover_raw )
 			: '';
 		$title_raw  = html_entity_decode( wp_strip_all_tags( (string) $post->post_title ), ENT_QUOTES, 'UTF-8' );
 		$cat_name   = $category instanceof WP_Term
@@ -181,7 +181,7 @@ final class Penalis_Article_Share {
 			'publishedLabel' => $published,
 			'displayName'    => $author instanceof WP_User ? (string) $author->display_name : 'Penulis Penalis',
 			'username'       => $author instanceof WP_User ? (string) $author->user_nicename : 'penalis',
-			'avatarUrl'      => '' !== $avatar_url ? Penalis_Dashboard::ensure_same_origin_url( $avatar_url ) : '',
+			'avatarUrl'      => '' !== $avatar_url ? esc_url_raw( $avatar_url ) : '',
 			'isVerified'     => $author_id > 0 && Penalis_Authors::is_user_verified( $author_id ),
 			'isSenator'      => $author_id > 0 && Penalis_Authors::is_user_senator( $author_id ),
 		);

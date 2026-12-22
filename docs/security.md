@@ -216,9 +216,12 @@ unauthorized publishing:
     never be serialized into public markup. Reader-highlighted quote text from
     `src/share-card/selectionShare.ts` is rendered strictly through Canvas 2D
     `fillText()` and `textContent`/clipboard (never injected into `innerHTML`).
-    Image assets (`brandLogoUrl`, `brandIconUrl`, avatars, featured covers) are
-    normalized to same-origin URLs via `Penalis_Dashboard::ensure_same_origin_url()`
-    so Canvas 2D export never taints or leaks cross-origin credentials.
+    Bundled brand fallback assets (`brandLogoUrl`, `brandIconUrl`) are
+    normalized to same-origin URLs via `Penalis_Dashboard::ensure_same_origin_url()`,
+    while Media Library assets (featured covers, custom brand attachments, and
+    avatars) preserve their configured media origin (such as CORS-enabled R2)
+    and are loaded with `crossOrigin = 'anonymous'` so Canvas 2D export never
+    taints or leaks cross-origin credentials.
 - **Post Reactions & Views Abuse Controls (`Penalis_Reactions`, `Penalis_Views`):**
   - Public endpoints (`POST /penalis/v1/posts/{id}/reaction` and
     `POST /penalis/v1/posts/{id}/view`) strictly require a published `post`

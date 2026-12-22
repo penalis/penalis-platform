@@ -664,7 +664,7 @@ final class Penalis_Dashboard {
 			'venue'          => isset( $raw['venue'] ) ? trim( sanitize_text_field( (string) $raw['venue'] ) ) : '',
 			'remainingSeats' => $seats,
 			'capacity'       => $capacity,
-			'thumbnailUrl'   => '' !== $thumb ? self::ensure_same_origin_url( $thumb ) : '',
+			'thumbnailUrl'   => $thumb,
 			'url'            => $url,
 		);
 	}
@@ -702,17 +702,18 @@ final class Penalis_Dashboard {
 	}
 
 	/**
-	 * Same-origin URLs for the bundled Penalis brand wordmark and square icon.
+	 * Brand wordmark and square icon URLs for the dashboard and Canvas share cards.
 	 *
-	 * Used by the client-side Canvas share card generator so PNG exports never
-	 * taint the canvas on CDN-rewritten installs.
+	 * Bundled plugin fallbacks are normalized to the site origin so generic pull-zone
+	 * CDNs without CORS headers cannot break exports, while custom Media Library
+	 * attachments preserve their configured media origin (e.g. CORS-enabled R2).
 	 *
 	 * @return array{logoUrl:string,iconUrl:string}
 	 */
 	public static function brand_assets() {
 		$general  = Penalis_Config::general();
-		$logo_url = PENALIS_PLATFORM_URL . 'assets/images/logo.png';
-		$icon_url = PENALIS_PLATFORM_URL . 'assets/images/icon.png';
+		$logo_url = self::ensure_same_origin_url( PENALIS_PLATFORM_URL . 'assets/images/logo.png' );
+		$icon_url = self::ensure_same_origin_url( PENALIS_PLATFORM_URL . 'assets/images/icon.png' );
 
 		if ( (int) $general['brand_logo_id'] > 0 && function_exists( 'wp_get_attachment_image_url' ) ) {
 			$custom_logo = wp_get_attachment_image_url( (int) $general['brand_logo_id'], 'full' );
@@ -729,8 +730,8 @@ final class Penalis_Dashboard {
 		}
 
 		return array(
-			'logoUrl' => esc_url_raw( self::ensure_same_origin_url( $logo_url ) ),
-			'iconUrl' => esc_url_raw( self::ensure_same_origin_url( $icon_url ) ),
+			'logoUrl' => esc_url_raw( $logo_url ),
+			'iconUrl' => esc_url_raw( $icon_url ),
 		);
 	}
 

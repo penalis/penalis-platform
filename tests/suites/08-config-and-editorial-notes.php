@@ -223,12 +223,18 @@ $penalis_event_sanitized = Penalis_Dashboard::sanitize_open_event_payload(
 		'venue'          => 'Kedai Buku Bandung',
 		'remainingSeats' => -3,
 		'capacity'       => 40,
+		'thumbnailUrl'   => 'https://media.penalis.com/wp-content/uploads/2026/12/fragmen-2.jpg',
 		'url'            => 'https://penalis.com/event/hari-raya-tulisan/fragmen-2/',
 	)
 );
 penalis_assert( is_array( $penalis_event_sanitized ), 'sanitize_open_event_payload() accepts a valid open event.' );
 penalis_same( 'Hari Raya Tulisan', $penalis_event_sanitized['seriesName'], 'Series name is trimmed and sanitized.' );
 penalis_same( 0, $penalis_event_sanitized['remainingSeats'], 'Negative remainingSeats clamps to 0.' );
+penalis_same(
+	'https://media.penalis.com/wp-content/uploads/2026/12/fragmen-2.jpg',
+	$penalis_event_sanitized['thumbnailUrl'],
+	'sanitize_open_event_payload() preserves offloaded cross-origin R2 thumbnail URLs.'
+);
 penalis_same(
 	null,
 	Penalis_Dashboard::sanitize_open_event_payload( array( 'id' => 7, 'name' => '', 'url' => 'https://penalis.com/event/' ) ),
