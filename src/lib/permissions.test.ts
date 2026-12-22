@@ -83,6 +83,7 @@ describe('canAccessView', () => {
       expect(canAccessView(role, 'editor')).toBe(false);
       expect(canAccessView(role, 'media')).toBe(false);
       expect(canAccessView(role, 'profile')).toBe(false);
+      expect(canAccessView(role, 'recap')).toBe(false);
     }
   });
 
@@ -91,6 +92,7 @@ describe('canAccessView', () => {
     expect(canAccessView('writer', 'editor')).toBe(true);
     expect(canAccessView('writer', 'media')).toBe(true);
     expect(canAccessView('writer', 'profile')).toBe(true);
+    expect(canAccessView('writer', 'recap')).toBe(true);
     expect(canAccessView('writer', 'notifications')).toBe(true);
     expect(canAccessView('writer', 'review')).toBe(false);
     expect(canAccessView('writer', 'quotes')).toBe(false);
@@ -105,6 +107,7 @@ describe('canAccessView', () => {
       expect(canAccessView(role, 'editor')).toBe(false);
       expect(canAccessView(role, 'media')).toBe(false);
       expect(canAccessView(role, 'profile')).toBe(false);
+      expect(canAccessView(role, 'recap')).toBe(false);
       expect(canAccessView(role, 'review')).toBe(false);
       expect(canAccessView(role, 'quotes')).toBe(false);
     }

@@ -42,6 +42,7 @@ import { Notifications } from '../features/notifications/Notifications';
 import { useNotifications } from '../features/notifications/useNotifications';
 import { ReviewQueue } from '../features/review/ReviewQueue';
 import { QuotesModeration } from '../features/quotes/QuotesModeration';
+import { RecapView } from '../features/recap/RecapView';
 
 /**
  * Password reset form reached from the reset email.
@@ -659,6 +660,7 @@ export function App() {
             onOpenArticles={() => navigate('articles')}
             onOpenNotifications={() => navigate('notifications')}
             onOpenReview={() => navigate('review')}
+            onOpenRecap={() => navigate('recap')}
           />
         );
       case 'notifications':
@@ -680,6 +682,14 @@ export function App() {
         );
       case 'quotes':
         return <QuotesModeration />;
+      case 'recap':
+        return (
+          <RecapView
+            account={account}
+            onBack={() => navigate('overview')}
+            onOpenEditor={() => openEditor()}
+          />
+        );
       case 'articles':
         return (
           <Articles

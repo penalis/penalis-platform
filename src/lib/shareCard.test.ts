@@ -191,6 +191,46 @@ describe('shareCard pure helpers', () => {
         'feed',
       ),
     ).toBe('penalis-kutipan-wayang-topeng-catatan-senja-feed.png');
+
+    expect(
+      buildShareCardFilename(
+        {
+          kind: 'recap',
+          year: 2026,
+          displayName: 'Adrian GWS',
+          username: 'adriangws',
+          profileUrl: 'https://penalis.com/author/adriangws/',
+          postCount: 16,
+          wordCount: 3195,
+          totalViews: 17475,
+          totalLikes: 64,
+          activeMonths: 5,
+        },
+        'story',
+      ),
+    ).toBe('penalis-wrapped-2026-adriangws-story.png');
+  });
+
+  it('builds copy-to-clipboard metadata for recap cards', () => {
+    expect(
+      buildShareCopyContent({
+        kind: 'recap',
+        year: 2026,
+        displayName: 'Adrian GWS',
+        username: 'adriangws',
+        profileUrl: 'https://penalis.com/author/adriangws/',
+        postCount: 16,
+        wordCount: 3195,
+        totalViews: 17475,
+        totalLikes: 64,
+        activeMonths: 5,
+        personaTitle: 'Perangkai Bait',
+      }),
+    ).toEqual({
+      label: 'Salin caption',
+      copiedLabel: 'Caption disalin!',
+      text: 'Penalis Wrapped 2026: 16 karya terbit, 17.475 kali dibaca, dan 64 apresiasi di Penalis — Perangkai Bait.\nhttps://penalis.com/author/adriangws/\n#PenalisWrapped2026',
+    });
   });
 
   it('builds copy-to-clipboard metadata for profile, quote, and article share modals', () => {

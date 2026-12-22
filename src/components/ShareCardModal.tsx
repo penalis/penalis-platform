@@ -79,7 +79,9 @@ export function ShareCardModal({
   onClose: () => void;
   onNotify?: (message: string, tone?: 'success' | 'danger') => void;
 }) {
+  const storyOnly = payload.kind === 'recap';
   const [format, setFormat] = useState<ShareCardFormat>('story');
+  const activeFormat: ShareCardFormat = storyOnly ? 'story' : format;
   const [theme, setTheme] = useState<ShareCardTheme>('senja');
   const [rendering, setRendering] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -100,7 +102,9 @@ export function ShareCardModal({
         ? 'Bagikan Kutipan Karya'
         : payload.kind === 'article'
           ? 'Bagikan Karya Tulis'
-          : 'Bagikan Profil';
+          : payload.kind === 'recap'
+            ? `Bagikan Penalis Wrapped ${payload.year}`
+            : 'Bagikan Profil';
 
   useEffect(() => {
     return () => {
@@ -125,7 +129,7 @@ export function ShareCardModal({
     setError('');
 
     void renderShareCard(canvas, payload, {
-      format,
+      format: activeFormat,
       theme,
       brand: { logoUrl: brandLogoUrl, iconUrl: brandIconUrl },
     })
@@ -140,7 +144,7 @@ export function ShareCardModal({
           setError('Gagal merender pratinjau kartu. Coba muat ulang halaman.');
         }
       });
-  }, [payload, format, theme, brandLogoUrl, brandIconUrl]);
+  }, [payload, activeFormat, theme, brandLogoUrl, brandIconUrl]);
 
   const handleDownload = async () => {
     const canvas = canvasRef.current;
@@ -152,7 +156,7 @@ export function ShareCardModal({
     setError('');
     try {
       const blob = await exportShareCardBlob(canvas);
-      const filename = buildShareCardFilename(payload, format);
+      const filename = buildShareCardFilename(payload, activeFormat);
       downloadCardImage(blob, filename);
       const msg = 'Kartu gambar berhasil diunduh.';
       setStatusMessage(msg);
@@ -176,7 +180,7 @@ export function ShareCardModal({
     setError('');
     try {
       const blob = await exportShareCardBlob(canvas);
-      const filename = buildShareCardFilename(payload, format);
+      const filename = buildShareCardFilename(payload, activeFormat);
       const shareTitle =
         payload.kind === 'quote'
           ? `#KalimatHariIni — ${payload.displayName}`
@@ -184,7 +188,9 @@ export function ShareCardModal({
             ? `Kutipan "${payload.title}" — ${payload.displayName}`
             : payload.kind === 'article'
               ? `${payload.title} — ${payload.displayName}`
-              : `${payload.displayName} di Penalis`;
+              : payload.kind === 'recap'
+                ? `Penalis Wrapped ${payload.year} — ${payload.displayName}`
+                : `${payload.displayName} di Penalis`;
       const shareText =
         payload.kind === 'quote'
           ? `"${payload.text}" — ${payload.displayName} (#KalimatHariIni di Penalis)`
@@ -192,7 +198,9 @@ export function ShareCardModal({
             ? `"${payload.quote}" — ${payload.displayName}, dari "${payload.title}" di Penalis: ${payload.articleUrl}`
             : payload.kind === 'article'
               ? `Baca "${payload.title}" oleh ${payload.displayName} di Penalis: ${payload.articleUrl}`
-              : `Lihat profil dan karya tulis ${payload.displayName} di Penalis.`;
+              : payload.kind === 'recap'
+                ? copyContent.text
+                : `Lihat profil dan karya tulis ${payload.displayName} di Penalis.`;
 
       const outcome = await shareCardImage(blob, filename, shareTitle, shareText);
       if (outcome === 'unsupported') {
@@ -245,7 +253,9 @@ export function ShareCardModal({
           <div>
             <h3 className="penalis-share-card-modal__title">{title}</h3>
             <p className="penalis-share-card-modal__subtitle">
-              Pilih ukuran &amp; nuansa warna, lalu bagikan ke Instagram Story atau Feed.
+              {storyOnly
+                ? 'Pilih nuansa warna, lalu bagikan ke Instagram Story atau WhatsApp Status.'
+                : 'Pilih ukuran & nuansa warna, lalu bagikan ke Instagram Story atau Feed.'}
             </p>
           </div>
           <button
@@ -262,7 +272,7 @@ export function ShareCardModal({
         <div className="penalis-share-card-modal__body">
           <div className="penalis-share-card-modal__stage">
             <div
-              className={`penalis-share-card-modal__frame penalis-share-card-modal__frame--${format}`}
+              className={`penalis-share-card-modal__frame penalis-share-card-modal__frame--${activeFormat}`}
             >
               <canvas
                 ref={canvasRef}
@@ -278,26 +288,28 @@ export function ShareCardModal({
           </div>
 
           <div className="penalis-share-card-modal__controls">
-            <div className="penalis-share-card-modal__group">
-              <span className="penalis-share-card-modal__label">Ukuran</span>
-              <div className="penalis-share-card-modal__segmented" role="group" aria-label="Pilih ukuran kartu">
-                {SHARE_CARD_FORMATS.map((item) => {
-                  const active = format === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={`penalis-share-card-modal__pill${active ? ' is-active' : ''}`}
-                      aria-pressed={active}
-                      onClick={() => setFormat(item.id)}
-                    >
-                      <span>{item.label}</span>
-                      <span className="penalis-share-card-modal__ratio">{item.ratioLabel}</span>
-                    </button>
-                  );
-                })}
+            {!storyOnly ? (
+              <div className="penalis-share-card-modal__group">
+                <span className="penalis-share-card-modal__label">Ukuran</span>
+                <div className="penalis-share-card-modal__segmented" role="group" aria-label="Pilih ukuran kartu">
+                  {SHARE_CARD_FORMATS.map((item) => {
+                    const active = activeFormat === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`penalis-share-card-modal__pill${active ? ' is-active' : ''}`}
+                        aria-pressed={active}
+                        onClick={() => setFormat(item.id)}
+                      >
+                        <span>{item.label}</span>
+                        <span className="penalis-share-card-modal__ratio">{item.ratioLabel}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            ) : null}
 
             <div className="penalis-share-card-modal__group">
               <span className="penalis-share-card-modal__label">Nuansa</span>
@@ -385,7 +397,9 @@ export function ShareCardModal({
             </div>
 
             <p className="penalis-share-card-modal__hint">
-              Resolusi tajam 1080px — siap langsung diunggah ke Instagram Story, Feed, atau WhatsApp Status.
+              {storyOnly
+                ? 'Resolusi tajam 1080×1920 (9:16) — siap langsung diunggah ke Instagram Story atau WhatsApp Status.'
+                : 'Resolusi tajam 1080px — siap langsung diunggah ke Instagram Story, Feed, atau WhatsApp Status.'}
             </p>
           </div>
         </div>

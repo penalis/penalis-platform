@@ -68,6 +68,7 @@ final class Penalis_Plugin {
 		Penalis_Authors::init();
 		Penalis_Daily_Quotes::init();
 		Penalis_Writer_Guide::init();
+		Penalis_Writer_Recap::init();
 		Penalis_Reactions::init();
 		Penalis_Views::init();
 		Penalis_Toc::init();

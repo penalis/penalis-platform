@@ -27,6 +27,7 @@ import type {
   ReviewQueueList,
   Term,
   WriterDailyQuoteState,
+  WriterRecap,
 } from './types';
 
 export class ApiError extends Error {
@@ -780,4 +781,10 @@ export const quotesApi = {
       fallbackMessage: '#KalimatHariIni tidak dapat dihapus.',
       retryAuth: true,
     }),
+};
+
+/* --------------------------- Penalis Wrapped -------------------------- */
+
+export const recapApi = {
+  get: () => request<WriterRecap>('/recap'),
 };

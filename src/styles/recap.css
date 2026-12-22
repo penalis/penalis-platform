@@ -1,0 +1,852 @@
+/* ==========================================================================
+   Penalis Wrapped — Banner on Ringkasan & Fullscreen 9:16 IG-Story Viewer
+   ========================================================================== */
+
+.penalis-wrapped-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 22px;
+  border-radius: var(--penalis-radius);
+  border: 1px solid var(--penalis-accent-border);
+  background: var(--penalis-hero-bg);
+}
+
+.penalis-wrapped-banner__content {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.penalis-wrapped-banner__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--penalis-accent-strong);
+  background: var(--penalis-accent-soft);
+}
+
+.penalis-wrapped-banner__eyebrow svg {
+  width: 14px;
+  height: 14px;
+}
+
+.penalis-wrapped-banner__title {
+  margin: 0;
+  font-size: 1.06rem;
+  line-height: 1.35;
+  color: var(--penalis-text);
+}
+
+.penalis-wrapped-banner__desc {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--penalis-muted);
+}
+
+.penalis-wrapped-banner__actions {
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Fullscreen Theater Overlay (aligned with IG Story 9:16 experience)
+   Sits above dashboard chrome (z: 9000) and cleanly below Dialog/Toast (100000).
+   ========================================================================== */
+
+.penalis-wrapped-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 84px;
+  color: #ffffff;
+}
+
+.penalis-wrapped-overlay__backdrop {
+  position: absolute;
+  inset: 0;
+  background: #141418;
+  cursor: pointer;
+}
+
+.penalis-wrapped-story-wrap {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: min(440px, calc(94dvh * 9 / 16));
+  height: 94dvh;
+  max-height: 820px;
+}
+
+.penalis-wrapped-story {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 9 / 16;
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  user-select: none;
+  -webkit-user-select: none;
+  color: #ffffff;
+}
+
+.penalis-wrapped-story--state {
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  gap: 18px;
+  text-align: center;
+}
+
+.penalis-wrapped-story__state-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+/* Six curated dark editorial slide backgrounds */
+.penalis-wrapped-story--s1 {
+  background:
+    radial-gradient(circle at 82% 16%, rgba(167, 139, 250, 0.34), transparent 50%),
+    radial-gradient(circle at 18% 84%, rgba(236, 72, 153, 0.2), transparent 48%),
+    linear-gradient(165deg, #1e1136 0%, #2e1554 52%, #150e24 100%);
+}
+
+.penalis-wrapped-story--s2 {
+  background:
+    radial-gradient(circle at 20% 18%, rgba(99, 102, 241, 0.34), transparent 50%),
+    radial-gradient(circle at 84% 82%, rgba(139, 92, 246, 0.24), transparent 48%),
+    linear-gradient(165deg, #0f172a 0%, #1e1b4b 54%, #0d1323 100%);
+}
+
+.penalis-wrapped-story--s3 {
+  background:
+    radial-gradient(circle at 80% 18%, rgba(45, 212, 191, 0.28), transparent 48%),
+    radial-gradient(circle at 18% 85%, rgba(124, 58, 237, 0.24), transparent 50%),
+    linear-gradient(165deg, #0b2428 0%, #103d40 52%, #0e1624 100%);
+}
+
+.penalis-wrapped-story--s4 {
+  background:
+    radial-gradient(circle at 22% 16%, rgba(244, 114, 182, 0.26), transparent 48%),
+    radial-gradient(circle at 82% 84%, rgba(168, 85, 247, 0.28), transparent 50%),
+    linear-gradient(165deg, #271324 0%, #441a3c 52%, #17101f 100%);
+}
+
+.penalis-wrapped-story--s5 {
+  background:
+    radial-gradient(circle at 84% 20%, rgba(196, 181, 253, 0.28), transparent 48%),
+    radial-gradient(circle at 14% 82%, rgba(56, 189, 248, 0.2), transparent 48%),
+    linear-gradient(165deg, #191036 0%, #3b1775 54%, #131126 100%);
+}
+
+.penalis-wrapped-story--s6 {
+  background:
+    radial-gradient(circle at 85% 15%, rgba(139, 92, 246, 0.34), transparent 48%),
+    radial-gradient(circle at 15% 88%, rgba(20, 184, 166, 0.26), transparent 50%),
+    linear-gradient(165deg, #14111f 0%, #2a1454 52%, #0f2529 100%);
+}
+
+/* Header inside 9:16 frame */
+.penalis-wrapped-story__header {
+  position: relative;
+  z-index: 3;
+  padding: 14px 16px 10px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.42) 0%, transparent 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.penalis-wrapped-story__progress {
+  display: flex;
+  gap: 5px;
+}
+
+.penalis-wrapped-story__progress-track {
+  flex: 1;
+  height: 3px;
+  padding: 6px 0;
+  margin: -6px 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.penalis-wrapped-story__progress-track::before {
+  content: '';
+  position: absolute;
+  display: none;
+}
+
+.penalis-wrapped-story__progress-track {
+  position: relative;
+}
+
+.penalis-wrapped-story__progress-track::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 3px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.penalis-wrapped-story__progress-fill {
+  position: relative;
+  z-index: 1;
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+.penalis-wrapped-story__controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.penalis-wrapped-story__user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.penalis-wrapped-story__avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  flex-shrink: 0;
+}
+
+.penalis-wrapped-story__user-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.penalis-wrapped-story__username {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.penalis-wrapped-story__subtitle {
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.penalis-wrapped-story__buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.penalis-wrapped-story__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.penalis-wrapped-story__icon-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.penalis-wrapped-story__icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* Desktop floating prev/next arrows outside 9:16 frame */
+.penalis-wrapped-story__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 160ms ease, opacity 160ms ease, transform 160ms ease;
+  z-index: 2;
+}
+
+.penalis-wrapped-story__arrow--prev {
+  left: -62px;
+}
+
+.penalis-wrapped-story__arrow--next {
+  right: -62px;
+}
+
+.penalis-wrapped-story__arrow:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.penalis-wrapped-story__arrow:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+/* Slide content area */
+.penalis-wrapped-story__body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px 16px;
+  text-align: center;
+  overflow-y: auto;
+}
+
+.penalis-wrapped-story__slide {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  animation: penalis-wrapped-fade 260ms ease;
+}
+
+@keyframes penalis-wrapped-fade {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .penalis-wrapped-story__slide {
+    animation: none;
+  }
+}
+
+.penalis-wrapped-story__kicker {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ddd6fe;
+}
+
+.penalis-wrapped-story__headline {
+  margin: 0;
+  font-size: clamp(1.38rem, 4.2vw, 1.72rem);
+  line-height: 1.25;
+  color: #ffffff !important;
+}
+
+.penalis-wrapped-story__lead {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.penalis-wrapped-story__lead strong {
+  color: #ffffff;
+}
+
+.penalis-wrapped-story__hero-num {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 4px 0;
+}
+
+.penalis-wrapped-story__big-num {
+  font-size: clamp(3.8rem, 13vw, 5.2rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+  text-shadow: 0 8px 30px rgba(139, 92, 246, 0.55);
+}
+
+.penalis-wrapped-story__big-unit {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #ddd6fe;
+}
+
+/* 12-month compact bar chart inside 9:16 */
+.penalis-wrapped-story__chart {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  padding: 16px 10px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.penalis-wrapped-story__bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.penalis-wrapped-story__bar-count {
+  font-size: 0.68rem;
+  font-weight: 700;
+  min-height: 14px;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.penalis-wrapped-story__bar-col.is-peak .penalis-wrapped-story__bar-count,
+.penalis-wrapped-story__bar-col.is-peak .penalis-wrapped-story__bar-label {
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.penalis-wrapped-story__bar-track {
+  width: 100%;
+  max-width: 18px;
+  height: 110px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.penalis-wrapped-story__bar-fill {
+  width: 100%;
+  border-radius: 5px 5px 2px 2px;
+  background: rgba(196, 181, 253, 0.45);
+  transition: height 280ms ease;
+}
+
+.penalis-wrapped-story__bar-col.is-peak .penalis-wrapped-story__bar-fill {
+  background: #a78bfa;
+  box-shadow: 0 0 14px rgba(167, 139, 250, 0.6);
+}
+
+.penalis-wrapped-story__bar-col.is-empty .penalis-wrapped-story__bar-fill {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.penalis-wrapped-story__bar-label {
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+/* Views & Likes stack */
+.penalis-wrapped-story__metric-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.penalis-wrapped-story__metric-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  text-align: left;
+}
+
+.penalis-wrapped-story__metric-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.penalis-wrapped-story__metric-val {
+  display: block;
+  font-size: 1.85rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #ffffff;
+}
+
+.penalis-wrapped-story__metric-lbl {
+  display: block;
+  font-size: 0.84rem;
+  color: rgba(255, 255, 255, 0.78);
+  margin-top: 2px;
+}
+
+/* Top post spotlight */
+.penalis-wrapped-story__spotlight {
+  width: 100%;
+  padding: 22px 20px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.penalis-wrapped-story__spotlight-title {
+  margin: 0;
+  font-size: 1.24rem;
+  line-height: 1.35;
+  color: #ffffff !important;
+}
+
+.penalis-wrapped-story__spotlight-excerpt {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.8);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.penalis-wrapped-story__spotlight-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #ddd6fe;
+}
+
+/* Persona & Tags */
+.penalis-wrapped-story__persona-art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 176px;
+  height: 204px;
+  margin: -2px 0 -4px;
+}
+
+.penalis-wrapped-story__persona-art::before {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(221, 214, 254, 0.32) 0%, rgba(139, 92, 246, 0) 72%);
+  pointer-events: none;
+}
+
+.penalis-wrapped-story__persona-img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.38));
+}
+
+.penalis-wrapped-story__persona-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.penalis-wrapped-story__persona-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: 999px;
+  font-size: clamp(1.02rem, 3.8vw, 1.18rem);
+  font-weight: 800;
+  text-align: center;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.penalis-wrapped-story__terms {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.penalis-wrapped-story__terms-label {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.74);
+}
+
+.penalis-wrapped-story__tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.penalis-wrapped-story__tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.penalis-wrapped-story__tag-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #1e1136;
+  background: #ddd6fe;
+}
+
+/* Final Summary Slide */
+.penalis-wrapped-story__summary-card {
+  width: 100%;
+  padding: 18px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.penalis-wrapped-story__summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.penalis-wrapped-story__summary-grid > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.penalis-wrapped-story__summary-grid strong {
+  font-size: 1.24rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.penalis-wrapped-story__summary-grid span {
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.74);
+}
+
+.penalis-wrapped-story__summary-persona {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  align-self: center;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #ede9fe;
+  background: rgba(139, 92, 246, 0.34);
+  border: 1px solid rgba(196, 181, 253, 0.35);
+}
+
+.penalis-wrapped-story__summary-persona svg {
+  width: 15px;
+  height: 15px;
+}
+
+.penalis-wrapped-story__summary-top {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.penalis-wrapped-story__summary-top strong {
+  color: #ffffff;
+}
+
+/* CTAs inside dark story frame */
+.penalis-wrapped-story__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-top: 2px;
+}
+
+.penalis-wrapped-story__cta-primary,
+.penalis-wrapped-story__cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+
+.penalis-wrapped-story__cta-primary {
+  border: 0;
+  background: #ffffff;
+  color: #2e1065;
+}
+
+.penalis-wrapped-story__cta-primary:hover {
+  background: #f5f3ff;
+  transform: translateY(-1px);
+}
+
+.penalis-wrapped-story__cta-secondary,
+.penalis-dashboard-root a.penalis-wrapped-story__cta-secondary,
+.penalis-dashboard-root a.penalis-wrapped-story__cta-secondary:visited {
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.penalis-wrapped-story__cta-secondary:hover,
+.penalis-dashboard-root a.penalis-wrapped-story__cta-secondary:hover {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+/* Subtle footer bar */
+.penalis-wrapped-story__footer {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px 16px;
+  font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.65);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.32) 0%, transparent 100%);
+}
+
+.penalis-wrapped-story__skip {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.penalis-wrapped-story__skip:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .penalis-wrapped-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .penalis-wrapped-overlay {
+    padding: 0;
+  }
+
+  .penalis-wrapped-story-wrap {
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+  }
+
+  .penalis-wrapped-story {
+    border-radius: 0;
+    border: 0;
+    aspect-ratio: auto;
+  }
+
+  .penalis-wrapped-story__arrow {
+    display: none;
+  }
+}

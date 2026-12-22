@@ -85,7 +85,9 @@ register -> verify email -> active writer -> write draft in /dashboard/ -> submi
 - [#KalimatHariIni](docs/architecture.md#719-ephemeral-kalimathariini-penalis_daily_quotes)
   gives active writers an expiring social note and Senators a moderation flow.
 - [Shareable Social Cards](docs/architecture.md#720-shareable-social-cards-penalis_article_share-srclibsharecardts)
-  serve profiles, quotes, articles, and reader-selected excerpts.
+  serve profiles, quotes, articles, reader-selected excerpts, and Story-only
+  [Penalis Wrapped](docs/architecture.md#728-penalis-wrapped-penalis_writer_recap-recapviewtsx-get-recap)
+  annual publishing recap cards.
 - The built-in reading and engagement utilities cover
   [views](docs/architecture.md#76-built-in-post-views-counter-penalis_views--atlas-compatibility),
   [reactions](docs/architecture.md#721-built-in-post-reactions-penalis_reactions),
@@ -264,7 +266,7 @@ for the asset, template, and source file map.
   - Use `<MediaPickerDialog>` in `src/components/MediaSelection.tsx` for media
     upload/selection modals, `<ShareCardModal>` in
     `src/components/ShareCardModal.tsx` (backed by `src/lib/shareCard.ts`) for
-    all React share triggers (`profile`, `quote`, `article`, `article_quote`), `<HoneypotField>`
+    all React share triggers (`profile`, `quote`, `article`, `article_quote`, `recap`), `<HoneypotField>`
     and `<VerifiedWriterBadge>` in `src/components/ui.tsx`,
     `validatePasswordPair()` in `src/lib/validation.ts`, `toActiveChallenge()`
     in `src/lib/otp.ts`, and `isStaleEditorialError()` in `src/lib/api.ts`.

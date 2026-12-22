@@ -1457,6 +1457,42 @@ for everyday and non-technical writers without relying on a page builder:
   linked subtly from the signed-out `AuthGate` footer and the signed-in
   `AccountMenu` header dropdown (`target="_blank"`).
 
+### 7.28 Penalis Wrapped (`Penalis_Writer_Recap`, `RecapView.tsx`, `GET /recap`)
+
+A seasonal, opt-in annual publishing recap for active writers (`penalis_writer`),
+toggled on/off with a configurable calendar year (`wrapped_enabled`,
+`wrapped_year`) under **Penalis → Pengaturan → Umum & Halaman**
+(`Penalis_Config::general()`).
+
+- **Zero-migration read-only aggregation (`Penalis_Writer_Recap`):** Queries
+  only the signed-in writer's published `post` items for the configured year and
+  aggregates post count, word count, paperback page & reading-time estimates,
+  12-month distribution + peak month, lifetime `views` (`Penalis_Views`) and
+  `likes` (`Penalis_Reactions`) of that year's works, top read post (with a
+  22-word poetry-safe excerpt via `Penalis_Article_Share::clean_excerpt()`), top
+  3 tags (falling back to categories), and a literary persona (`slug`, `title`,
+  `tagline`, and same-origin transparent WebP `imageUrl` from
+  `assets/images/wrapped/`). Results are cached per `user_id + year` in a
+  10-minute transient invalidated automatically on `transition_post_status` and
+  `delete_post`.
+- **Fullscreen `9:16` story viewer (`src/features/recap/RecapView.tsx`, `src/styles/recap.css`):**
+  Entered from the seasonal `WrappedBanner` on Ringkasan or via
+  `/dashboard/?view=recap` (`VIEW_ACCESS.recap = ['writer']`). Renders a
+  fullscreen theater overlay (`z-index: 9000`, below `<Dialog>` at `100000`)
+  with a centered `9:16` frame on desktop and full-bleed viewport on mobile, six
+  curated dark editorial slide gradients, 7-second rAF auto-advancing progress
+  bars (stopping on Slide 6 and when paused/held or while `<ShareCardModal>` is
+  open), keyboard/tap/swipe navigation, background WebP preloading from Slide 1,
+  and a warm empty state for writers with zero posts that year.
+- **Story-only Canvas Share Card (`src/lib/share-card/renderRecap.ts`):**
+  Integrates with `<ShareCardModal>` as `kind: 'recap'`, locking export to
+  Instagram Story (`1080×1920`, `9:16`) across all three editorial themes
+  (**Kertas**, **Senja**, **Malam**) with a centered writer identity row, hero
+  persona illustration + persona pill, 2×2 stats grid (Karya Terbit, Total
+  Pembaca, Apresiasi, Bulan Teraktif), top read work highlight, top 3 tags, and
+  auto-generated `#PenalisWrapped{year}` caption copy.
+
+
 
 
 

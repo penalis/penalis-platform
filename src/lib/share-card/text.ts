@@ -359,6 +359,9 @@ export function buildShareCardFilename(payload: ShareCardPayload, format: ShareC
       .toLowerCase()
       .replace(/[^a-z0-9_-]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'penulis';
+  if (payload.kind === 'recap') {
+    return `penalis-wrapped-${payload.year}-${safeUser}-${format}.png`;
+  }
   const kindSlug = payload.kind === 'quote' ? 'kalimat-hari-ini' : 'profil';
   return `penalis-${kindSlug}-${safeUser}-${format}.png`;
 }
@@ -371,6 +374,20 @@ export function buildShareCopyContent(payload: ShareCardPayload): {
   copiedLabel: string;
   text: string;
 } {
+  if (payload.kind === 'recap') {
+    const personaPart =
+      payload.personaTitle && payload.personaTitle.trim() !== ''
+        ? ` — ${payload.personaTitle.trim()}`
+        : '';
+    const line1 = `Penalis Wrapped ${payload.year}: ${payload.postCount} karya terbit, ${formatCardCount(payload.totalViews)} kali dibaca, dan ${formatCardCount(payload.totalLikes)} apresiasi di Penalis${personaPart}.`;
+    const suffix = payload.profileUrl ? `\n${payload.profileUrl}` : '';
+    return {
+      label: 'Salin caption',
+      copiedLabel: 'Caption disalin!',
+      text: `${line1}${suffix}\n#PenalisWrapped${payload.year}`,
+    };
+  }
+
   if (payload.kind === 'profile') {
     return {
       label: 'Salin tautan profil',

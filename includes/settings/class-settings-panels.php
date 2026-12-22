@@ -311,6 +311,51 @@ final class Penalis_Settings_Panels {
 						</tr>
 					</tbody>
 				</table>
+			</div>
+
+			<div class="penalis-settings__panel" id="penalis-wrapped">
+				<h3>Penalis Wrapped</h3>
+				<p class="description">
+					Fitur musiman akhir tahun yang menampilkan ringkasan perjalanan menulis pribadi (Story Slides &amp; Share Card) di Dashboard Penulis.
+				</p>
+
+				<table class="form-table" role="presentation">
+					<tbody>
+						<tr>
+							<th scope="row">Status Fitur</th>
+							<td>
+								<div class="penalis-settings__choice">
+									<input
+										type="checkbox"
+										id="penalis-wrapped-enabled"
+										name="penalis_general[wrapped_enabled]"
+										value="1"
+										<?php checked( ! empty( $cfg['wrapped_enabled'] ) ); ?>
+									/>
+									<div class="penalis-settings__choice-text">
+										<label for="penalis-wrapped-enabled">Aktifkan Penalis Wrapped di Dashboard Penulis</label>
+										<p class="description">Menampilkan banner dan halaman interaktif Penalis Wrapped untuk akun penulis aktif.</p>
+									</div>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="penalis-wrapped-year">Tahun Wrapped</label></th>
+							<td>
+								<input
+									type="number"
+									id="penalis-wrapped-year"
+									name="penalis_wrapped_year"
+									class="small-text"
+									min="2021"
+									max="2100"
+									value="<?php echo esc_attr( (string) $cfg['wrapped_year'] ); ?>"
+								/>
+								<p class="description">Tahun kalender karya terbit yang direkap (misal <code>2026</code>).</p>
+							</td>
+						</tr>
+					</tbody>
+				</table>
 
 				<?php Penalis_Settings::render_save_action( 'Simpan Umum & Halaman' ); ?>
 			</div>
@@ -1280,6 +1325,8 @@ final class Penalis_Settings_Panels {
 				'use_author_archive_template' => ! empty( $raw_toggles['use_author_archive_template'] ),
 				'brand_logo_id'               => $brand_logo_id,
 				'brand_icon_id'               => $brand_icon_id,
+				'wrapped_enabled'             => ! empty( $raw_toggles['wrapped_enabled'] ),
+				'wrapped_year'                => isset( $_POST['penalis_wrapped_year'] ) ? absint( wp_unslash( $_POST['penalis_wrapped_year'] ) ) : (int) gmdate( 'Y' ),
 			)
 		);
 

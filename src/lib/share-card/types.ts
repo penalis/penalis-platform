@@ -68,11 +68,34 @@ export interface ArticleQuoteShareCardPayload {
   isSenator?: boolean;
 }
 
+export interface RecapShareCardPayload {
+  kind: 'recap';
+  year: number;
+  displayName: string;
+  username: string;
+  avatarUrl?: string;
+  profileUrl: string;
+  isVerified?: boolean;
+  postCount: number;
+  wordCount: number;
+  totalViews: number;
+  totalLikes: number;
+  activeMonths: number;
+  peakMonthLabel?: string;
+  topPostTitle?: string;
+  topPostViews?: number;
+  topPostMonthLabel?: string;
+  topTags?: string[];
+  personaTitle?: string;
+  personaImageUrl?: string;
+}
+
 export type ShareCardPayload =
   | QuoteShareCardPayload
   | ProfileShareCardPayload
   | ArticleShareCardPayload
-  | ArticleQuoteShareCardPayload;
+  | ArticleQuoteShareCardPayload
+  | RecapShareCardPayload;
 
 export interface FormatSpec {
   id: ShareCardFormat;

@@ -6,6 +6,7 @@ import { loadCanvasImage } from './canvas';
 import { drawArticleCard, drawArticleQuoteCard } from './renderArticle';
 import { drawProfileCard } from './renderProfile';
 import { drawQuoteCard } from './renderQuote';
+import { drawRecapCard } from './renderRecap';
 import { ensureFontsReady, resolveThemeFontFamily } from './text';
 import {
   getFormatSpec,
@@ -40,11 +41,12 @@ export async function renderShareCard(
     throw new Error('Canvas 2D context is unavailable.');
   }
 
-  const [logoImg, iconImg, avatarImg, coverImg] = await Promise.all([
+  const [logoImg, iconImg, avatarImg, coverImg, personaImg] = await Promise.all([
     loadCanvasImage(options.brand?.logoUrl),
     loadCanvasImage(options.brand?.iconUrl),
     loadCanvasImage(payload.avatarUrl),
     payload.kind === 'article' ? loadCanvasImage(payload.coverUrl) : Promise.resolve(null),
+    payload.kind === 'recap' ? loadCanvasImage(payload.personaImageUrl) : Promise.resolve(null),
     ensureFontsReady(fontFamily),
   ]);
 
@@ -54,6 +56,8 @@ export async function renderShareCard(
     drawArticleCard(ctx, payload, format, theme, logoImg, iconImg, avatarImg, coverImg, fontFamily);
   } else if (payload.kind === 'article_quote') {
     drawArticleQuoteCard(ctx, payload, format, theme, logoImg, iconImg, avatarImg, fontFamily);
+  } else if (payload.kind === 'recap') {
+    drawRecapCard(ctx, payload, format, theme, logoImg, iconImg, avatarImg, personaImg, fontFamily);
   } else {
     drawProfileCard(ctx, payload, format, theme, logoImg, iconImg, avatarImg, fontFamily);
   }

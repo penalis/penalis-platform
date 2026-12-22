@@ -79,6 +79,8 @@ export interface DashboardFrontendConfig {
   quoteDailyLimit?: number;
   quoteReasonMaxLength?: number;
   quoteRemovalPresets?: string[];
+  wrappedEnabled?: boolean;
+  wrappedYear?: number;
 }
 
 export interface OpenEventAnnouncement {
@@ -493,6 +495,76 @@ export interface DailyQuoteModerationList {
   hasMore: boolean;
 }
 
+export interface WriterRecapMonth {
+  month: number;
+  label: string;
+  fullLabel: string;
+  posts: number;
+}
+
+export interface WriterRecapPostRef {
+  id: number;
+  title: string;
+  url: string;
+  date: string;
+  month: number;
+  monthLabel: string;
+}
+
+export interface WriterRecapTopPost {
+  id: number;
+  title: string;
+  url: string;
+  date: string;
+  monthLabel: string;
+  excerpt: string;
+  views: number;
+  likes: number;
+  words: number;
+}
+
+export interface WriterRecapTerm {
+  name: string;
+  count: number;
+}
+
+export interface WriterRecapPersona {
+  slug?: string;
+  title: string;
+  tagline: string;
+  imageUrl?: string;
+}
+
+export interface WriterRecap {
+  year: number;
+  title: string;
+  hasPosts: boolean;
+  writer: {
+    displayName: string;
+    username: string;
+    avatarUrl: string;
+    authorUrl: string;
+    isVerified: boolean;
+  };
+  totals: {
+    posts: number;
+    words: number;
+    bookPages: number;
+    readingMinutes: number;
+    views: number;
+    likes: number;
+    activeMonths: number;
+  };
+  monthly: WriterRecapMonth[];
+  peakMonth: WriterRecapMonth | null;
+  firstPost: WriterRecapPostRef | null;
+  latestPost: WriterRecapPostRef | null;
+  topPost: WriterRecapTopPost | null;
+  topTags: WriterRecapTerm[];
+  topCategories: WriterRecapTerm[];
+  persona: WriterRecapPersona;
+}
+
 export type ViewName =
   | 'overview'
   | 'notifications'
@@ -502,4 +574,5 @@ export type ViewName =
   | 'settings'
   | 'media'
   | 'review'
-  | 'quotes';
+  | 'quotes'
+  | 'recap';

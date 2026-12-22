@@ -47,7 +47,10 @@ export type IconName =
   | 'share'
   | 'thumbsUp'
   | 'bookOpen'
-  | 'instagram';
+  | 'instagram'
+  | 'sparkles'
+  | 'pause'
+  | 'play';
 
 const paths: Record<IconName, ReactNode> = {
   bold: (
@@ -291,6 +294,23 @@ const paths: Record<IconName, ReactNode> = {
       <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
       <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
       <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+    </>
+  ),
+  sparkles: (
+    <>
+      <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+      <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />
+    </>
+  ),
+  pause: (
+    <>
+      <rect x="6" y="4" width="4" height="16" rx="1" />
+      <rect x="14" y="4" width="4" height="16" rx="1" />
+    </>
+  ),
+  play: (
+    <>
+      <polygon points="6 4 20 12 6 20 6 4" />
     </>
   ),
 };

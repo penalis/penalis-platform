@@ -106,6 +106,8 @@ final class Penalis_Config {
 			'use_author_archive_template' => true,
 			'brand_logo_id'               => 0,
 			'brand_icon_id'               => 0,
+			'wrapped_enabled'             => false,
+			'wrapped_year'                => (int) gmdate( 'Y' ),
 		);
 	}
 
@@ -132,6 +134,8 @@ final class Penalis_Config {
 			'use_author_archive_template' => array_key_exists( 'use_author_archive_template', $raw ) ? (bool) $raw['use_author_archive_template'] : $defaults['use_author_archive_template'],
 			'brand_logo_id'               => isset( $raw['brand_logo_id'] ) ? max( 0, (int) $raw['brand_logo_id'] ) : $defaults['brand_logo_id'],
 			'brand_icon_id'               => isset( $raw['brand_icon_id'] ) ? max( 0, (int) $raw['brand_icon_id'] ) : $defaults['brand_icon_id'],
+			'wrapped_enabled'             => array_key_exists( 'wrapped_enabled', $raw ) ? (bool) $raw['wrapped_enabled'] : $defaults['wrapped_enabled'],
+			'wrapped_year'                => self::clamp_int( $raw['wrapped_year'] ?? $defaults['wrapped_year'], 2021, 2100, $defaults['wrapped_year'] ),
 		);
 	}
 
@@ -707,6 +711,8 @@ final class Penalis_Config {
 			'quoteDailyLimit'      => (int) $editorial['quote_daily_limit'],
 			'quoteReasonMaxLength' => (int) $editorial['quote_reason_max_length'],
 			'quoteRemovalPresets'  => array_values( $editorial['quote_removal_presets'] ),
+			'wrappedEnabled'       => (bool) $general['wrapped_enabled'],
+			'wrappedYear'          => (int) $general['wrapped_year'],
 		);
 	}
 

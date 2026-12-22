@@ -107,6 +107,16 @@ final class Penalis_Rest_Community_Controller {
 
 		register_rest_route(
 			$route_namespace,
+			'/recap',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( __CLASS__, 'handle_my_recap' ),
+				'permission_callback' => array( 'Penalis_Rest_Api', 'require_active_writer' ),
+			)
+		);
+
+		register_rest_route(
+			$route_namespace,
 			'/quotes',
 			array(
 				array(
@@ -395,5 +405,24 @@ final class Penalis_Rest_Community_Controller {
 		}
 
 		return rest_ensure_response( $result );
+	}
+
+	/**
+	 * Return the signed-in active writer's Penalis Wrapped summary.
+	 *
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function handle_my_recap() {
+		if ( ! Penalis_Writer_Recap::is_enabled() ) {
+			return new WP_Error(
+				'penalis_wrapped_disabled',
+				'Penalis Wrapped saat ini belum dibuka.',
+				array( 'status' => 404 )
+			);
+		}
+
+		return rest_ensure_response(
+			Penalis_Writer_Recap::for_writer( get_current_user_id() )
+		);
 	}
 }

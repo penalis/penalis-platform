@@ -34,6 +34,7 @@ import { DailyQuotePanel } from '../quotes/DailyQuotePanel';
 import { OnboardingCard } from './OnboardingCard';
 import { shouldShowOnboarding } from './onboarding';
 import { OpenEventBanner } from './OpenEventBanner';
+import { WrappedBanner } from '../recap/WrappedBanner';
 
 const PREVIEW_NOTIFICATIONS = 3;
 const PREVIEW_ARTICLES = 3;
@@ -49,6 +50,7 @@ export function Overview({
   onOpenArticles,
   onOpenNotifications,
   onOpenReview,
+  onOpenRecap,
 }: {
   account: Account;
   role: DashboardRole;
@@ -61,6 +63,7 @@ export function Overview({
   onOpenArticles: () => void;
   onOpenNotifications: () => void;
   onOpenReview: () => void;
+  onOpenRecap: () => void;
 }) {
   const staff = isStaffRole(role);
   const [data, setData] = useState<ArticleList | null>(null);
@@ -158,6 +161,8 @@ export function Overview({
   const visibleNotifications = notificationData?.items.slice(0, PREVIEW_NOTIFICATIONS) ?? [];
   const canSeeNotifications = canReceiveNotifications(account);
   const openEvent = role === 'writer' ? (getBootstrap().openEvent ?? null) : null;
+  const wrappedEnabled = role === 'writer' && Boolean(getBootstrap().config?.wrappedEnabled);
+  const wrappedYear = getBootstrap().config?.wrappedYear ?? new Date().getFullYear();
   const showOnboarding = shouldShowOnboarding(account, role, counts);
 
   const heroCopy =
@@ -190,6 +195,10 @@ export function Overview({
           )}
         </div>
       </section>
+
+      {wrappedEnabled ? (
+        <WrappedBanner year={wrappedYear} onOpen={onOpenRecap} />
+      ) : null}
 
       {showOnboarding ? (
         <OnboardingCard

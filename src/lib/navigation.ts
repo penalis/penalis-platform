@@ -96,6 +96,7 @@ const VIEWS: readonly ViewName[] = [
   'media',
   'review',
   'quotes',
+  'recap',
 ];
 
 /** Whether a query-string value names a dashboard view. */

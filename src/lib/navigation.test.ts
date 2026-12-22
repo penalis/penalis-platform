@@ -50,6 +50,7 @@ describe('isViewName', () => {
     expect(isViewName('review')).toBe(true);
     expect(isViewName('quotes')).toBe(true);
     expect(isViewName('editor')).toBe(true);
+    expect(isViewName('recap')).toBe(true);
   });
 
   it('rejects unknown or missing values', () => {

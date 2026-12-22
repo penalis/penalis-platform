@@ -78,6 +78,17 @@ authentication store.
   Karya**, and **#KalimatHariIni**), an active **#KalimatHariIni** social-note
   card with client-side expiry guard, and a paginated works grid with
   poetry-safe excerpts, view counts, and like counts.
+- **Penalis Wrapped (`/dashboard/?view=recap`)** — Seasonal annual publishing
+  recap for active writers (`penalis_writer`), toggled on/off with a
+  configurable calendar year under **Penalis → Pengaturan → Umum & Halaman**.
+  Aggregates a writer's published posts for the configured year without custom
+  database tables (counts, word & book-page estimates, 12-month publishing
+  rhythm, peak month, lifetime views & likes of that year's works, top read
+  work, top 3 tags/categories, and a writing persona with bundled transparent
+  WebP character illustrations in `assets/images/wrapped/`), presented in a
+  fullscreen `9:16` Instagram-Story-style viewer with auto-advancing progress
+  bars, pause/play controls, preloaded artwork, and a Story-only (`1080×1920`)
+  Canvas share card.
 - **Shareable Social Cards (`Bagikan`, `[penalis_share_article]`)** — Pure
   client-side Canvas 2D PNG card generator for Instagram Story (`9:16`,
   1080×1920) and Feed (`1:1`, 1080×1080) in three editorial themes (**Kertas**,
@@ -85,10 +96,11 @@ authentication store.
   branding, Web Share API file sharing + PNG download, and a secondary copy
   action inside the modal. Supports **Profile** cards (including `Karya Terbit`,
   `Total Views`, and `Total Likes`), **#KalimatHariIni** cards, **Published
-  Article** cards (`dd/mm/yyyy` publish dates), and **Reader-Highlighted Article
+  Article** cards (`dd/mm/yyyy` publish dates), **Reader-Highlighted Article
   Quote** cards (*Sorot Kutipan Pembaca*: highlighting 15–320 characters / up to
   8 lines inside a single post reveals a **Bagikan Kutipan** floating pill on
-  desktop or bottom dock on mobile) across `/dashboard/`, `/kalimat-hari-ini/`,
+  desktop or bottom dock on mobile), and Story-only **Penalis Wrapped** cards
+  across `/dashboard/`, `/kalimat-hari-ini/`,
   `/author/<username>/`, an integrated single-post reactions + share bar
   (hooking `penalis_after_article_content` on Penalis Theme), and the
   `[penalis_share_article]` shortcode.

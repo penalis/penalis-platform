@@ -15,6 +15,7 @@ export {
   type FormatSpec,
   type ProfileShareCardPayload,
   type QuoteShareCardPayload,
+  type RecapShareCardPayload,
   type ShareCardBrandAssets,
   type ShareCardFormat,
   type ShareCardPayload,

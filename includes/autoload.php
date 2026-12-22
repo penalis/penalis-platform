@@ -82,6 +82,7 @@ function penalis_platform_autoload( $class_name ) {
 		'username-change'           => 'account/class-username-change.php',
 		'views'                     => 'blog-utils/class-views.php',
 		'writer-guide'              => 'community/class-writer-guide.php',
+		'writer-recap'              => 'community/class-writer-recap.php',
 	);
 
 	$slug = strtolower( str_replace( '_', '-', substr( $class_name, strlen( 'Penalis_' ) ) ) );

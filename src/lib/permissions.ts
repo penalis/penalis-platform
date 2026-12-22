@@ -99,6 +99,7 @@ const VIEW_ACCESS: Record<ViewName, readonly DashboardRole[]> = {
   editor: ['writer'],
   media: ['writer'],
   profile: ['writer'],
+  recap: ['writer'],
   settings: ['administrator', 'editor', 'writer', 'pending', 'suspended'],
 };
 

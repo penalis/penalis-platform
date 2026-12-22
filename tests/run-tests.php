@@ -154,6 +154,7 @@ $penalis_test_suites = array(
 	'06-turnstile-settings-hardening.php',
 	'07-community-content-features.php',
 	'08-config-and-editorial-notes.php',
+	'09-writer-recap.php',
 );
 
 foreach ( $penalis_test_suites as $penalis_test_suite ) {
