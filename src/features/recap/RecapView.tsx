@@ -356,16 +356,18 @@ export function RecapView({
     return (
       <div className="penalis-wrapped-overlay" role="dialog" aria-modal="true" aria-label="Penalis Wrapped">
         <div className="penalis-wrapped-overlay__backdrop" onClick={onBack} aria-hidden="true" />
-        <div className="penalis-wrapped-story penalis-wrapped-story--s1 penalis-wrapped-story--state">
-          <button
-            type="button"
-            className="penalis-wrapped-story__icon-btn penalis-wrapped-story__state-close"
-            onClick={onBack}
-            aria-label="Tutup Penalis Wrapped"
-          >
-            <Icon name="close" />
-          </button>
-          <Spinner label="Menyiapkan Penalis Wrapped…" />
+        <div className="penalis-wrapped-story-wrap">
+          <div className="penalis-wrapped-story penalis-wrapped-story--s1 penalis-wrapped-story--state">
+            <button
+              type="button"
+              className="penalis-wrapped-story__icon-btn penalis-wrapped-story__state-close"
+              onClick={onBack}
+              aria-label="Tutup Penalis Wrapped"
+            >
+              <Icon name="close" />
+            </button>
+            <Spinner label="Menyiapkan Penalis Wrapped…" />
+          </div>
         </div>
       </div>
     );
@@ -375,26 +377,28 @@ export function RecapView({
     return (
       <div className="penalis-wrapped-overlay" role="dialog" aria-modal="true" aria-label="Penalis Wrapped">
         <div className="penalis-wrapped-overlay__backdrop" onClick={onBack} aria-hidden="true" />
-        <div className="penalis-wrapped-story penalis-wrapped-story--s1 penalis-wrapped-story--state">
-          <button
-            type="button"
-            className="penalis-wrapped-story__icon-btn penalis-wrapped-story__state-close"
-            onClick={onBack}
-            aria-label="Tutup Penalis Wrapped"
-          >
-            <Icon name="close" />
-          </button>
-          <ErrorBanner
-            message={error || 'Penalis Wrapped tidak tersedia.'}
-            onRetry={() => void load()}
-          />
-          <button
-            type="button"
-            className="penalis-wrapped-story__cta-secondary"
-            onClick={onBack}
-          >
-            Kembali ke Ringkasan
-          </button>
+        <div className="penalis-wrapped-story-wrap">
+          <div className="penalis-wrapped-story penalis-wrapped-story--s1 penalis-wrapped-story--state">
+            <button
+              type="button"
+              className="penalis-wrapped-story__icon-btn penalis-wrapped-story__state-close"
+              onClick={onBack}
+              aria-label="Tutup Penalis Wrapped"
+            >
+              <Icon name="close" />
+            </button>
+            <ErrorBanner
+              message={error || 'Penalis Wrapped tidak tersedia.'}
+              onRetry={() => void load()}
+            />
+            <button
+              type="button"
+              className="penalis-wrapped-story__cta-secondary"
+              onClick={onBack}
+            >
+              Kembali ke Ringkasan
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -405,7 +409,8 @@ export function RecapView({
     return (
       <div className="penalis-wrapped-overlay" role="dialog" aria-modal="true" aria-label={recap.title}>
         <div className="penalis-wrapped-overlay__backdrop" onClick={onBack} aria-hidden="true" />
-        <div className="penalis-wrapped-story penalis-wrapped-story--s1">
+        <div className="penalis-wrapped-story-wrap">
+          <div className="penalis-wrapped-story penalis-wrapped-story--s1">
           <div className="penalis-wrapped-story__header">
             <div className="penalis-wrapped-story__controls-row">
               <div className="penalis-wrapped-story__user">
@@ -464,6 +469,7 @@ export function RecapView({
                 </button>
               </div>
             </div>
+          </div>
           </div>
         </div>
       </div>
