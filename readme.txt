@@ -4,7 +4,7 @@ Tags: writing, dashboard, editorial, publishing, community
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 2.20.0
+Stable tag: 2.20.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,9 @@ by MIME type and by inspecting the image header (`getimagesize()`), so SVG and
 renamed executable files are rejected.
 
 == Changelog ==
+
+= 2.20.1 =
+* Fix: Wrap Penalis Wrapped (`RecapView`) loading, error, and empty (0 published posts) states inside `.penalis-wrapped-story-wrap` so the desktop view consistently uses the centered 9:16 portrait Story frame instead of stretching full-width.
 
 = 2.20.0 =
 * Feature: Add cache-safe standalone interactive `#KalimatHariIni` reaction controls (`Penalis_Daily_Quote_Reactions::render_controls()`, `assets/js/quote-reactions.js`, `assets/css/quote-reactions.css`) for server-rendered surfaces including the author profile archive (`/author/<username>/`) and `penalis-theme`'s homepage strip.
