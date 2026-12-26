@@ -4,7 +4,7 @@ Tags: writing, dashboard, editorial, publishing, community
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 2.20.1
+Stable tag: 2.21.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,7 +45,7 @@ Key features:
 * **React writing dashboard (`/dashboard/`).** Includes an overview with
   editorial status counters and notifications, a filterable article list, a
   lazy-loaded TipTap WYSIWYG editor with raw HTML mode, a media library, a
-  writer profile with One User Avatar-compatible profile photos, and account
+  writer profile with standalone cropped profile photos, and account
   settings (password change, verified email change, and re-authenticated
   username change with 301 author-archive redirects).
 * **Senator curation mode in the same dashboard.** Administrators and editors
@@ -127,6 +127,11 @@ by MIME type and by inspecting the image header (`getimagesize()`), so SVG and
 renamed executable files are rejected.
 
 == Changelog ==
+
+= 2.21.0 =
+* Feature: Store the site-wide default profile photo as a standalone `256×256` JPEG inside `wp-content/uploads/penalis-avatars/default-{12-hex}.jpg` (`penalis_default_avatar_file`) with direct file upload and live preview under **Penalis → Pengaturan → Akun & Pendaftaran**, keeping read-only fallback to `penalis_default_avatar_id` until migrated.
+* Feature: Add WP-CLI commands `wp penalis avatar status` and `wp penalis avatar migrate-legacy` (`--dry-run`, `--user-id`, `--limit`, `--include-default`, `--manifest`) for non-destructive migration of legacy Media Library / Cloudflare R2 avatars into `wp-content/uploads/penalis-avatars/`.
+* Cleanup: Remove the obsolete *Foto Profil Lama (One User Avatar)* settings panel, automatic OUA sync hook, and `wpec_user_avatar` / `avatar_default_wp_user_avatar` fallback references.
 
 = 2.20.1 =
 * Fix: Wrap Penalis Wrapped (`RecapView`) loading, error, and empty (0 published posts) states inside `.penalis-wrapped-story-wrap` so the desktop view consistently uses the centered 9:16 portrait Story frame instead of stretching full-width.
