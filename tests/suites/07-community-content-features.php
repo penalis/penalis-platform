@@ -1072,6 +1072,37 @@ penalis_same( false, file_exists( $penalis_def_path_2 ), 'clear_default() delete
 Penalis_Avatar::clear( 997 );
 penalis_same( 0, Penalis_Avatar::get_id( 997 ), 'Penalis_Avatar::clear() detaches _penalis_legacy_avatar_id.' );
 
+// Legacy import helpers: import_from_file() accepts smaller legacy images (< min_edge) and detaches legacy meta.
+update_user_meta( 997, Penalis_Avatar::META_LEGACY_ID, 995 );
+$penalis_small_legacy_src  = $penalis_make_gif( 80, 80 );
+$penalis_imported_user_jpg = Penalis_Avatar::import_from_file( 997, $penalis_small_legacy_src );
+penalis_assert( is_string( $penalis_imported_user_jpg ) && Penalis_Avatar::is_valid_filename( $penalis_imported_user_jpg ), 'import_from_file() imports small legacy avatar without failing min_edge.' );
+penalis_same( 0, Penalis_Avatar::get_id( 997 ), 'import_from_file() detaches _penalis_legacy_avatar_id after saving standalone file.' );
+Penalis_Avatar::clear( 997 );
+
+// migrate_legacy_user() detaches legacy meta when attachment matches legacy default ID instead of duplicating.
+update_user_meta( 997, Penalis_Avatar::META_LEGACY_ID, 996 );
+$penalis_dry_default_dup = Penalis_Avatar::migrate_legacy_user( 997, true, 996 );
+penalis_same( 'dry_run', $penalis_dry_default_dup['status'], 'migrate_legacy_user() dry-run does not modify user meta.' );
+penalis_same( 996, Penalis_Avatar::get_id( 997 ), 'Legacy meta remains untouched after dry-run.' );
+
+$penalis_detached_dup = Penalis_Avatar::migrate_legacy_user( 997, false, 996 );
+penalis_same( 'detached_default', $penalis_detached_dup['status'], 'migrate_legacy_user() detaches duplicate default attachment.' );
+penalis_same( 0, Penalis_Avatar::get_id( 997 ), 'Duplicate default legacy attachment is detached from user.' );
+penalis_same( '', Penalis_Avatar::get_file( 997 ), 'No standalone file is created when detaching duplicate default attachment.' );
+
+// import_default_from_file() imports site default avatar and detaches penalis_default_avatar_id.
+update_option( Penalis_Avatar::OPTION_DEFAULT_AVATAR_ID, 996 );
+$penalis_imported_def_jpg = Penalis_Avatar::import_default_from_file( $penalis_small_legacy_src );
+unlink( $penalis_small_legacy_src );
+penalis_assert( is_string( $penalis_imported_def_jpg ) && Penalis_Avatar::is_valid_default_filename( $penalis_imported_def_jpg ), 'import_default_from_file() stores standalone default file.' );
+penalis_same( 0, Penalis_Avatar::default_avatar_id(), 'import_default_from_file() detaches legacy penalis_default_avatar_id.' );
+
+$penalis_avatar_status = Penalis_Avatar::storage_status();
+penalis_same( 'standalone', $penalis_avatar_status['default_mode'], 'storage_status() reports standalone default_mode.' );
+penalis_same( $penalis_imported_def_jpg, $penalis_avatar_status['default_file'], 'storage_status() reports standalone default_file.' );
+Penalis_Avatar::clear_default();
+
 // Clean up temporary upload directory.
 if ( is_dir( $penalis_def_upload_root . '/penalis-avatars' ) ) {
 	foreach ( array( 'index.php', '.htaccess' ) as $penalis_guard_file ) {

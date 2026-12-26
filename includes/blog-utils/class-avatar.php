@@ -693,6 +693,449 @@ final class Penalis_Avatar {
 	}
 
 	/**
+	 * Import a local image file as a user's standalone avatar in `penalis-avatars/`.
+	 *
+	 * Used by WP-CLI legacy migration so valid historical avatars smaller than
+	 * `avatar_min_edge` are still normalized to square JPEGs without rejection.
+	 * Follows the same write-new -> update-meta -> detach-legacy sequence as `upload()`.
+	 *
+	 * @param int    $user_id     User ID.
+	 * @param string $source_path Readable local image path.
+	 * @return string|WP_Error Stored filename on success.
+	 */
+	public static function import_from_file( $user_id, $source_path ) {
+		$user_id = (int) $user_id;
+		if ( $user_id <= 0 || ! get_userdata( $user_id ) ) {
+			return new WP_Error(
+				'penalis_avatar_invalid_user',
+				'Akun pengguna tidak ditemukan.',
+				array( 'status' => 400 )
+			);
+		}
+
+		$source_path = (string) $source_path;
+		if ( '' === $source_path || ! is_file( $source_path ) || ! is_readable( $source_path ) ) {
+			return new WP_Error(
+				'penalis_avatar_unreadable',
+				'File sumber foto profil tidak dapat dibaca.',
+				array( 'status' => 400 )
+			);
+		}
+
+		$dir = self::ensure_storage_dir();
+		if ( is_wp_error( $dir ) ) {
+			return $dir;
+		}
+
+		$filename = self::generate_filename( 'u' . $user_id, $dir['path'] );
+		if ( is_wp_error( $filename ) ) {
+			return $filename;
+		}
+
+		$dest  = $dir['path'] . '/' . $filename;
+		$saved = self::process_and_save_image( $source_path, $dest, false );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+
+		$previous_file = self::get_file( $user_id );
+		$updated       = update_user_meta( $user_id, self::META_FILE, $filename );
+
+		if ( false === $updated && self::get_file( $user_id ) !== $filename ) {
+			self::delete_standalone_file( $filename );
+
+			return new WP_Error(
+				'penalis_avatar_save_failed',
+				'Foto profil tidak dapat disimpan. Silakan coba lagi.',
+				array( 'status' => 500 )
+			);
+		}
+
+		delete_user_meta( $user_id, self::META_LEGACY_ID );
+
+		if ( '' !== $previous_file && $previous_file !== $filename ) {
+			self::delete_standalone_file( $previous_file );
+		}
+
+		return $filename;
+	}
+
+	/**
+	 * Import a local image file as the standalone site-wide default avatar.
+	 *
+	 * Detaches `penalis_default_avatar_id` without deleting any Media Library attachment.
+	 *
+	 * @param string $source_path Readable local image path.
+	 * @return string|WP_Error Stored filename on success.
+	 */
+	public static function import_default_from_file( $source_path ) {
+		$source_path = (string) $source_path;
+		if ( '' === $source_path || ! is_file( $source_path ) || ! is_readable( $source_path ) ) {
+			return new WP_Error(
+				'penalis_avatar_unreadable',
+				'File sumber foto profil bawaan tidak dapat dibaca.',
+				array( 'status' => 400 )
+			);
+		}
+
+		$dir = self::ensure_storage_dir();
+		if ( is_wp_error( $dir ) ) {
+			return $dir;
+		}
+
+		$filename = self::generate_filename( 'default', $dir['path'] );
+		if ( is_wp_error( $filename ) ) {
+			return $filename;
+		}
+
+		$dest  = $dir['path'] . '/' . $filename;
+		$saved = self::process_and_save_image( $source_path, $dest, false );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+
+		$previous_file = self::get_default_file();
+		$updated       = update_option( self::OPTION_DEFAULT_AVATAR_FILE, $filename, false );
+
+		if ( false === $updated && self::get_default_file() !== $filename ) {
+			self::delete_standalone_file( $filename );
+
+			return new WP_Error(
+				'penalis_avatar_save_failed',
+				'Foto profil bawaan tidak dapat disimpan. Silakan coba lagi.',
+				array( 'status' => 500 )
+			);
+		}
+
+		update_option( self::OPTION_DEFAULT_AVATAR_ID, '0', false );
+
+		if ( '' !== $previous_file && $previous_file !== $filename ) {
+			self::delete_standalone_file( $previous_file );
+		}
+
+		return $filename;
+	}
+
+	/**
+	 * Resolve a readable local file path for a Media Library attachment.
+	 *
+	 * Prefers the local uploads file when present on disk and falls back to
+	 * downloading the attachment URL (for R2-offloaded media) into a temp file.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 * @return array{path:string,cleanup:bool,source:string}|WP_Error
+	 */
+	public static function resolve_attachment_source_file( $attachment_id ) {
+		$attachment_id = (int) $attachment_id;
+		if ( $attachment_id <= 0 || ! wp_attachment_is_image( $attachment_id ) ) {
+			return new WP_Error(
+				'penalis_avatar_invalid_attachment',
+				sprintf( 'Attachment #%d bukan gambar yang valid.', $attachment_id )
+			);
+		}
+
+		if ( function_exists( 'get_attached_file' ) ) {
+			$local_path = (string) get_attached_file( $attachment_id );
+			if ( '' !== $local_path && is_file( $local_path ) && is_readable( $local_path ) ) {
+				return array(
+					'path'    => $local_path,
+					'cleanup' => false,
+					'source'  => 'disk',
+				);
+			}
+		}
+
+		$url = (string) wp_get_attachment_url( $attachment_id );
+		if ( '' === $url ) {
+			return new WP_Error(
+				'penalis_avatar_missing_url',
+				sprintf( 'Attachment #%d tidak memiliki URL publik.', $attachment_id )
+			);
+		}
+
+		if ( ! function_exists( 'wp_safe_remote_get' ) ) {
+			return new WP_Error(
+				'penalis_avatar_http_unavailable',
+				'HTTP client WordPress tidak tersedia untuk mengunduh attachment.'
+			);
+		}
+
+		$response = wp_safe_remote_get(
+			$url,
+			array(
+				'timeout'     => 20,
+				'redirection' => 3,
+			)
+		);
+
+		if ( is_wp_error( $response ) ) {
+			return new WP_Error(
+				'penalis_avatar_download_failed',
+				sprintf( 'Gagal mengunduh attachment #%d: %s', $attachment_id, $response->get_error_message() )
+			);
+		}
+
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		if ( 200 !== $code ) {
+			return new WP_Error(
+				'penalis_avatar_download_http_error',
+				sprintf( 'Gagal mengunduh attachment #%d (HTTP %d).', $attachment_id, $code )
+			);
+		}
+
+		$body = (string) wp_remote_retrieve_body( $response );
+		$len  = strlen( $body );
+		if ( 0 === $len ) {
+			return new WP_Error(
+				'penalis_avatar_download_empty',
+				sprintf( 'Respons attachment #%d kosong.', $attachment_id )
+			);
+		}
+
+		$max_bytes = max( self::MAX_FILE_SIZE * 2, self::max_file_size() );
+		if ( $len > $max_bytes ) {
+			return new WP_Error(
+				'penalis_avatar_download_too_large',
+				sprintf( 'Ukuran attachment #%d melebihi batas aman migrasi.', $attachment_id )
+			);
+		}
+
+		$temp = function_exists( 'wp_tempnam' )
+			? wp_tempnam( 'penalis-avatar-legacy-' . $attachment_id )
+			: tempnam( sys_get_temp_dir(), 'penalis-avatar-legacy-' );
+
+		if ( ! is_string( $temp ) || '' === $temp ) {
+			return new WP_Error(
+				'penalis_avatar_temp_failed',
+				'Tidak dapat membuat file sementara untuk migrasi avatar.'
+			);
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Writing downloaded attachment bytes to temporary file before image normalization.
+		$written = file_put_contents( $temp, $body );
+		if ( false === $written ) {
+			wp_delete_file( $temp );
+
+			return new WP_Error(
+				'penalis_avatar_temp_write_failed',
+				'Gagal menulis file sementara untuk migrasi avatar.'
+			);
+		}
+
+		return array(
+			'path'    => $temp,
+			'cleanup' => true,
+			'source'  => 'remote',
+		);
+	}
+
+	/**
+	 * Migrate a single user's legacy Media Library avatar into `penalis-avatars/`.
+	 *
+	 * Never deletes Media Library attachments. When the user's legacy attachment ID
+	 * matches `$legacy_default_id`, detaches the user meta instead of duplicating
+	 * the site default avatar.
+	 *
+	 * @param int  $user_id           User ID.
+	 * @param bool $dry_run           Preview without writing files or DB changes.
+	 * @param int  $legacy_default_id Optional legacy site default attachment ID to detect duplicates.
+	 * @return array{status:string,user_id:int,attachment_id:int,file:string,message:string}
+	 */
+	public static function migrate_legacy_user( $user_id, $dry_run = false, $legacy_default_id = 0 ) {
+		$user_id           = (int) $user_id;
+		$legacy_default_id = (int) $legacy_default_id;
+		$base              = array(
+			'status'        => 'skipped',
+			'user_id'       => $user_id,
+			'attachment_id' => 0,
+			'file'          => '',
+			'message'       => '',
+		);
+
+		if ( '' !== self::get_file( $user_id ) ) {
+			$base['file']    = self::get_file( $user_id );
+			$base['message'] = 'Already using standalone avatar.';
+			return $base;
+		}
+
+		$attachment_id = self::get_id( $user_id );
+		if ( $attachment_id <= 0 ) {
+			$base['message'] = 'No legacy avatar metadata.';
+			return $base;
+		}
+
+		$base['attachment_id'] = $attachment_id;
+
+		if ( $legacy_default_id > 0 && $attachment_id === $legacy_default_id ) {
+			if ( $dry_run ) {
+				$base['status']  = 'dry_run';
+				$base['message'] = sprintf( 'Would detach legacy default attachment #%d (fallback to site default).', $attachment_id );
+				return $base;
+			}
+
+			delete_user_meta( $user_id, self::META_LEGACY_ID );
+			$base['status']  = 'detached_default';
+			$base['message'] = sprintf( 'Detached legacy default attachment #%d.', $attachment_id );
+			return $base;
+		}
+
+		if ( ! wp_attachment_is_image( $attachment_id ) ) {
+			$base['status']  = 'error';
+			$base['message'] = sprintf( 'Attachment #%d is missing or not an image.', $attachment_id );
+			return $base;
+		}
+
+		if ( $dry_run ) {
+			$local_path      = function_exists( 'get_attached_file' ) ? (string) get_attached_file( $attachment_id ) : '';
+			$source_label    = ( '' !== $local_path && is_file( $local_path ) ) ? 'disk' : 'remote';
+			$base['status']  = 'dry_run';
+			$base['message'] = sprintf( 'Would migrate attachment #%d (%s) to penalis-avatars/.', $attachment_id, $source_label );
+			return $base;
+		}
+
+		$source = self::resolve_attachment_source_file( $attachment_id );
+		if ( is_wp_error( $source ) ) {
+			$base['status']  = 'error';
+			$base['message'] = $source->get_error_message();
+			return $base;
+		}
+
+		try {
+			$result = self::import_from_file( $user_id, $source['path'] );
+		} finally {
+			if ( ! empty( $source['cleanup'] ) && is_file( $source['path'] ) ) {
+				wp_delete_file( $source['path'] );
+			}
+		}
+
+		if ( is_wp_error( $result ) ) {
+			$base['status']  = 'error';
+			$base['message'] = $result->get_error_message();
+			return $base;
+		}
+
+		$base['status']  = 'migrated';
+		$base['file']    = $result;
+		$base['message'] = sprintf( 'Migrated attachment #%d (%s) -> %s.', $attachment_id, $source['source'], $result );
+		return $base;
+	}
+
+	/**
+	 * Migrate the legacy site-wide default avatar (`penalis_default_avatar_id`) into `penalis-avatars/`.
+	 *
+	 * @param bool $dry_run Preview without writing files or DB changes.
+	 * @return array{status:string,attachment_id:int,file:string,message:string}
+	 */
+	public static function migrate_legacy_default( $dry_run = false ) {
+		$base = array(
+			'status'        => 'skipped',
+			'attachment_id' => 0,
+			'file'          => '',
+			'message'       => '',
+		);
+
+		$existing_file = self::get_default_file();
+		if ( '' !== $existing_file ) {
+			$base['file']    = $existing_file;
+			$base['message'] = 'Site default avatar already uses standalone file.';
+			return $base;
+		}
+
+		$attachment_id = self::default_avatar_id();
+		if ( $attachment_id <= 0 ) {
+			$base['message'] = 'No legacy site default avatar configured.';
+			return $base;
+		}
+
+		$base['attachment_id'] = $attachment_id;
+
+		if ( $dry_run ) {
+			$local_path      = function_exists( 'get_attached_file' ) ? (string) get_attached_file( $attachment_id ) : '';
+			$source_label    = ( '' !== $local_path && is_file( $local_path ) ) ? 'disk' : 'remote';
+			$base['status']  = 'dry_run';
+			$base['message'] = sprintf( 'Would migrate site default attachment #%d (%s) to penalis-avatars/.', $attachment_id, $source_label );
+			return $base;
+		}
+
+		$source = self::resolve_attachment_source_file( $attachment_id );
+		if ( is_wp_error( $source ) ) {
+			$base['status']  = 'error';
+			$base['message'] = $source->get_error_message();
+			return $base;
+		}
+
+		try {
+			$result = self::import_default_from_file( $source['path'] );
+		} finally {
+			if ( ! empty( $source['cleanup'] ) && is_file( $source['path'] ) ) {
+				wp_delete_file( $source['path'] );
+			}
+		}
+
+		if ( is_wp_error( $result ) ) {
+			$base['status']  = 'error';
+			$base['message'] = $result->get_error_message();
+			return $base;
+		}
+
+		$base['status']  = 'migrated';
+		$base['file']    = $result;
+		$base['message'] = sprintf( 'Migrated site default attachment #%d (%s) -> %s.', $attachment_id, $source['source'], $result );
+		return $base;
+	}
+
+	/**
+	 * Collect a diagnostic summary of avatar storage across all users and the site default.
+	 *
+	 * @return array{total_users:int,standalone_ok:int,standalone_missing:int,legacy_users:int,no_avatar:int,default_mode:string,default_file:string,default_legacy_id:int}
+	 */
+	public static function storage_status() {
+		$user_ids           = get_users( array( 'fields' => 'ID' ) );
+		$standalone_ok      = 0;
+		$standalone_missing = 0;
+		$legacy_users       = 0;
+		$no_avatar          = 0;
+
+		foreach ( $user_ids as $uid ) {
+			$uid  = (int) $uid;
+			$file = self::get_file( $uid );
+
+			if ( '' !== $file ) {
+				if ( '' !== self::get_file_path( $uid ) ) {
+					++$standalone_ok;
+				} else {
+					++$standalone_missing;
+				}
+			} elseif ( self::get_id( $uid ) > 0 ) {
+				++$legacy_users;
+			} else {
+				++$no_avatar;
+			}
+		}
+
+		$default_file      = self::get_default_file();
+		$default_legacy_id = self::default_avatar_id();
+		if ( '' !== $default_file && '' !== self::get_default_file_path() ) {
+			$default_mode = 'standalone';
+		} elseif ( $default_legacy_id > 0 ) {
+			$default_mode = 'legacy';
+		} else {
+			$default_mode = 'none';
+		}
+
+		return array(
+			'total_users'        => count( $user_ids ),
+			'standalone_ok'      => $standalone_ok,
+			'standalone_missing' => $standalone_missing,
+			'legacy_users'       => $legacy_users,
+			'no_avatar'          => $no_avatar,
+			'default_mode'       => $default_mode,
+			'default_file'       => $default_file,
+			'default_legacy_id'  => $default_legacy_id,
+		);
+	}
+
+	/**
 	 * Delete a single validated standalone avatar file (user or default) from `penalis-avatars/`.
 	 *
 	 * @param string $filename Stored basename.

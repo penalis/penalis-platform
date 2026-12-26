@@ -79,6 +79,7 @@ penalis-platform/
 │   │   ├── pvc-compat.php                  Pluggable `pvc_get_post_views()` compatibility bridge for Atlas theme when PVC is absent
 │   │   ├── class-reactions.php             Built-in post Like/Dislike reactions (REST, cookies, legacy PLD fallback, admin overrides)
 │   │   ├── class-toc.php                   Built-in collapsible Table of Contents (`H2`–`H4`, lowercase `#judul-bagian` anchors, `[penalis_toc]`, Rank Math SEO filter, editor override)
+│   │   ├── class-avatar-cli.php            WP-CLI `wp penalis avatar` diagnostics & legacy migration command
 │   │   ├── class-avatar.php                Standalone avatar & site default storage (`penalis-avatars/`) and built-in provider
 │   │   └── class-default-thumbnail.php     Built-in site-wide default featured image fallback for published posts
 │   ├── community/                       Writer dashboard, author pages, daily quotes, writer guide, and article sharing
@@ -637,7 +638,9 @@ inside `penalis-avatars/` so storage stays at one file per user plus one optiona
 default file. Resolution checks `_penalis_avatar_file` → `_penalis_legacy_avatar_id`
 → `penalis_default_avatar_file` → `penalis_default_avatar_id`, and legacy Media
 Library attachments are never deleted when a writer replaces or removes their
-photo.
+photo. For bulk non-destructive migration of legacy Media Library / R2 avatars
+into `uploads/penalis-avatars/`, the plugin registers `wp penalis avatar status`
+and `wp penalis avatar migrate-legacy [--dry-run] [--user-id=<id>] [--limit=<n>] [--include-default] [--manifest=<path>]` (`Penalis_Avatar_Cli`).
 
 ### 7.4 Hardcoded Indonesian UI Copy
 Penalis is an Indonesian literary community. User-facing copy in the dashboard,

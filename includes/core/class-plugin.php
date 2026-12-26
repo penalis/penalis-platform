@@ -78,6 +78,10 @@ final class Penalis_Plugin {
 		Penalis_Avatar::register_provider();
 		Penalis_Default_Thumbnail::init();
 
+		if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'WP_CLI' ) ) {
+			WP_CLI::add_command( 'penalis avatar', 'Penalis_Avatar_Cli' );
+		}
+
 		if ( is_admin() ) {
 			Penalis_Admin::init();
 			Penalis_Editorial_Admin::init();

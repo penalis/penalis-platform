@@ -34,6 +34,7 @@ function penalis_platform_autoload( $class_name ) {
 		'author-archive'            => 'community/class-author-archive.php',
 		'author-history'            => 'account/class-author-history.php',
 		'authors'                   => 'community/class-authors.php',
+		'avatar-cli'                => 'blog-utils/class-avatar-cli.php',
 		'avatar'                    => 'blog-utils/class-avatar.php',
 		'config'                    => 'core/class-config.php',
 		'daily-quote-reactions'     => 'community/class-daily-quote-reactions.php',
