@@ -128,9 +128,9 @@ authentication store.
     customizable title/min headings/levels/position/default state, per-post
     editor disable toggle (preserving legacy `_lwptoc_settings`), `[penalis_toc]`
     shortcode support, and Rank Math SEO TOC registration.
-  - **Default Featured Image & Legacy Avatar Protection** — Site-wide fallback
+  - **Default Featured Image & Standalone Avatars** — Site-wide fallback
     featured image for published posts (`Penalis_Default_Thumbnail`) plus
-    automatic non-destructive backup of One User Avatar metadata
+    standalone profile & default avatar storage in `uploads/penalis-avatars/`
     (`Penalis_Avatar`).
 - **Unified WordPress Admin Console (`Penalis Platform`)** — Centralized `wp-admin`
   menu (positioned at `26` with a WP 7.2 outline `dashicons-edit` icon and

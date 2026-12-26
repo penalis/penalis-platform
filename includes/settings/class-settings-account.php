@@ -91,23 +91,24 @@ final class Penalis_Settings_Account {
 	 * @return void
 	 */
 	public static function render_avatar_tab() {
-		$avatar_id  = Penalis_Avatar::default_avatar_id();
-		$avatar_url = $avatar_id > 0 ? (string) wp_get_attachment_image_url( $avatar_id, 'thumbnail' ) : '';
-		$migration  = Penalis_Avatar::legacy_migration_status();
-		$needs_sync = $migration['pendingUsers'] > 0 || $migration['defaultNeedsBackup'];
+		$has_avatar  = Penalis_Avatar::has_default_avatar();
+		$avatar_url  = Penalis_Avatar::default_avatar_url( 128 );
+		$account_cfg = Penalis_Config::account();
+		$max_mb      = isset( $account_cfg['avatar_max_mb'] ) ? (int) $account_cfg['avatar_max_mb'] : 5;
+		$min_edge    = isset( $account_cfg['avatar_min_edge'] ) ? (int) $account_cfg['avatar_min_edge'] : 100;
 		?>
 		<div class="penalis-settings__panel" id="penalis-avatar">
 			<h3>Foto Profil Bawaan</h3>
 			<p class="description">
-				Dipakai untuk penulis yang belum memilih foto sendiri. Gambar ini disimpan sebagai
-				foto profil bawaan situs, sehingga tampil konsisten di arsip penulis, direktori
-				kontributor, dan komentar.
+				Dipakai untuk penulis yang belum memilih foto sendiri. Gambar disimpan di
+				<code>wp-content/uploads/penalis-avatars/</code> sebagai JPEG persegi agar tampil
+				konsisten di arsip penulis, direktori kontributor, dan komentar tanpa menambah
+				item di Media Library.
 			</p>
 
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data">
 				<input type="hidden" name="action" value="penalis_save_default_avatar" />
 				<?php wp_nonce_field( 'penalis_default_avatar' ); ?>
-				<input type="hidden" name="penalis_default_avatar_id" id="penalis-default-avatar-id" value="<?php echo esc_attr( (string) $avatar_id ); ?>" />
 
 				<div class="penalis-settings__avatar">
 					<img
@@ -118,60 +119,22 @@ final class Penalis_Settings_Account {
 						<?php echo '' === $avatar_url ? 'style="display:none;"' : ''; ?>
 					/>
 					<div class="penalis-settings__avatar-controls">
-						<button type="button" class="button" id="penalis-default-avatar-choose">Pilih gambar</button>
+						<label for="penalis-default-avatar-file" class="screen-reader-text">Pilih gambar foto profil bawaan</label>
+						<input
+							type="file"
+							id="penalis-default-avatar-file"
+							name="penalis_default_avatar_file"
+							accept="image/jpeg,image/png,image/webp,image/gif"
+						/>
+						<p class="description">
+							Format JPG, PNG, WebP, atau GIF (minimal <?php echo esc_html( (string) $min_edge ); ?>×<?php echo esc_html( (string) $min_edge ); ?> px, maksimal <?php echo esc_html( (string) $max_mb ); ?> MB).
+						</p>
 					</div>
 				</div>
 				<?php Penalis_Settings::render_save_action( 'Simpan Foto Profil' ); ?>
-				<?php if ( $avatar_id > 0 ) : ?>
+				<?php if ( $has_avatar ) : ?>
 					<button type="submit" class="button penalis-button--danger" name="penalis_clear_default_avatar" value="1">Hapus foto bawaan</button>
 				<?php endif; ?>
-			</form>
-		</div>
-
-		<div class="penalis-settings__panel" id="penalis-legacy-avatars">
-			<h3>Foto Profil Lama (One User Avatar)</h3>
-			<p class="description">
-				Plugin <strong>One User Avatar</strong> menghapus metadata <code><?php echo esc_html( Penalis_Avatar::meta_key() ); ?></code>
-				secara otomatis ketika di-uninstall dari halaman Plugins. Penalis Platform menyalin referensi
-				foto profil lama tersebut ke metadata internal <code>_penalis_legacy_avatar_id</code> dan
-				<code>penalis_default_avatar_id</code> secara non-destruktif agar foto profil penulis tetap
-				aman saat One User Avatar dihapus.
-			</p>
-
-			<?php if ( $needs_sync ) : ?>
-				<div class="notice notice-warning inline">
-					<p>
-						<strong>Perlu sinkronisasi sebelum menghapus One User Avatar.</strong>
-						<?php if ( $migration['pendingUsers'] > 0 ) : ?>
-							Masih ada <?php echo esc_html( number_format_i18n( $migration['pendingUsers'] ) ); ?> akun dengan foto profil lama yang belum disalin.
-						<?php endif; ?>
-						<?php if ( $migration['defaultNeedsBackup'] ) : ?>
-							Foto profil bawaan lama belum disalin ke pengaturan internal Penalis.
-						<?php endif; ?>
-					</p>
-				</div>
-			<?php else : ?>
-				<div class="notice notice-success inline">
-					<p>
-						<strong>Foto profil lama sudah diamankan.</strong>
-						<?php if ( $migration['protectedUsers'] > 0 ) : ?>
-							<?php echo esc_html( number_format_i18n( $migration['protectedUsers'] ) ); ?> akun tercatat menggunakan salinan pelindung <code>_penalis_legacy_avatar_id</code>.
-						<?php else : ?>
-							Tidak ada metadata foto profil lama yang belum disalin.
-						<?php endif; ?>
-						Plugin One User Avatar aman untuk dihapus.
-					</p>
-				</div>
-			<?php endif; ?>
-
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<input type="hidden" name="action" value="penalis_migrate_legacy_avatars" />
-				<?php wp_nonce_field( 'penalis_migrate_legacy_avatars' ); ?>
-				<p class="submit">
-					<button type="submit" class="button <?php echo $needs_sync ? 'button-primary' : ''; ?>">
-						<?php echo $needs_sync ? 'Amankan foto profil lama sekarang' : 'Sinkronkan ulang foto profil lama'; ?>
-					</button>
-				</p>
 			</form>
 		</div>
 		<?php
@@ -202,22 +165,5 @@ final class Penalis_Settings_Account {
 		}
 
 		Penalis_Settings::redirect( 'registration', 'saved', array( 'penalis_section' => 'registration' ) );
-	}
-
-	/**
-	 * Handle manual re-sync of legacy One User Avatar metadata into Penalis keys.
-	 *
-	 * @return void
-	 */
-	public static function handle_migrate_legacy_avatars() {
-		if ( ! Penalis_Settings::can_manage() ) {
-			wp_die( 'Kamu tidak memiliki izin untuk mengubah pengaturan ini.', '', array( 'response' => 403 ) );
-		}
-
-		check_admin_referer( 'penalis_migrate_legacy_avatars' );
-
-		Penalis_Avatar::migrate_legacy_avatars();
-
-		Penalis_Settings::redirect( 'registration', 'legacy_avatars_migrated', array( 'penalis_section' => 'legacy-avatars' ) );
 	}
 }

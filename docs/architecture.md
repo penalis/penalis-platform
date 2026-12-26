@@ -79,7 +79,7 @@ penalis-platform/
 │   │   ├── pvc-compat.php                  Pluggable `pvc_get_post_views()` compatibility bridge for Atlas theme when PVC is absent
 │   │   ├── class-reactions.php             Built-in post Like/Dislike reactions (REST, cookies, legacy PLD fallback, admin overrides)
 │   │   ├── class-toc.php                   Built-in collapsible Table of Contents (`H2`–`H4`, lowercase `#judul-bagian` anchors, `[penalis_toc]`, Rank Math SEO filter, editor override)
-│   │   ├── class-avatar.php                Standalone avatar storage (`penalis-avatars/`), built-in provider, and One User Avatar legacy backup
+│   │   ├── class-avatar.php                Standalone avatar & site default storage (`penalis-avatars/`) and built-in provider
 │   │   └── class-default-thumbnail.php     Built-in site-wide default featured image fallback for published posts
 │   ├── community/                       Writer dashboard, author pages, daily quotes, writer guide, and article sharing
 │   │   ├── class-dashboard.php          Dashboard page, shortcode, template, shared Vite manifest/module loader & SPA mount helper
@@ -191,7 +191,7 @@ On `plugins_loaded`, `Penalis_Plugin::run()` initializes components in order:
 13. `Penalis_Article_Share::init()`
 14. `Penalis_Author_Archive::init()`
 15. `Penalis_Author_History::init()`
-16. `Penalis_Avatar::register_provider()` (plus `Penalis_Avatar::maybe_migrate_legacy` on `init` priority 15)
+16. `Penalis_Avatar::register_provider()`
 17. `Penalis_Default_Thumbnail::init()`
 18. `Penalis_Admin::init()`, `Penalis_Editorial_Admin::init()`, `Penalis_Daily_Quotes_Admin::init()`, `Penalis_Email_Settings::init()`, `Penalis_Email_Log_Admin::init()`, and `Penalis_Settings::init()` (when `is_admin()`)
 
@@ -527,8 +527,7 @@ activation). Removed only on opt-in destructive uninstall (`uninstall.php`).
 | `_penalis_last_email_failed_context` | Context identifier of most recent mail failure |
 | `_penalis_notifications` | Bounded array of editorial notifications (max 50) |
 | `_penalis_avatar_file` | Standalone cropped profile photo basename inside `uploads/penalis-avatars/` (`u{id}-{12-hex}.jpg`) |
-| `_penalis_legacy_avatar_id` | Penalis-owned protected backup of legacy `{prefix}user_avatar` attachment ID so uninstalling One User Avatar never loses profile photos |
-| `{prefix}user_avatar` | Legacy profile photo attachment ID (read-only fallback for existing accounts) |
+| `_penalis_legacy_avatar_id` | Legacy Media Library attachment ID (read-only fallback until migrated to `uploads/penalis-avatars/`) |
 | `_penalis_daily_quote` | Active `#KalimatHariIni` record (`text`, `created_at`, `expires_at`) — no quote history is stored |
 | `_penalis_daily_quote_expires` | Unix timestamp (`expires_at`) indexed for active-quote `WP_User_Query` / `get_users()` lookups |
 | `_penalis_daily_quote_publishes` | Bounded rolling 24-hour array of publish timestamps (max 3) enforcing the 3x/24h quota across deletes |
@@ -569,9 +568,8 @@ activation). Removed only on opt-in destructive uninstall (`uninstall.php`).
 | `penalis_rate_limits` | Option | Custom per-action rate-limit overrides configured on **Pengaturan → Batas Percobaan** |
 | `penalis_trusted_proxies` | Option | Trusted reverse-proxy IPs/CIDRs for proxy-aware client IP resolution |
 | `penalis_rate_limits_audit` | Option | Last rate-limit change with actor, timestamp, and only the changed values |
-| `penalis_default_avatar_id` | Option | Penalis-owned site-wide default profile photo attachment ID (protected against One User Avatar uninstall) |
-| `penalis_legacy_avatar_migrated` | Option | One-time migration flag (`1`) confirming legacy One User Avatar backup completed |
-| `avatar_default_wp_user_avatar` | Option | Legacy mirrored default profile photo attachment ID (kept in sync when saved on **Pengaturan → Foto Profil**) |
+| `penalis_default_avatar_file` | Option | Standalone site-wide default profile photo basename inside `uploads/penalis-avatars/` (`default-{12-hex}.jpg`) |
+| `penalis_default_avatar_id` | Option | Legacy site-wide default profile photo attachment ID (read-only fallback until migrated to `penalis_default_avatar_file`) |
 | `penalis_default_featured_image_id` | Option | Site-wide default featured image attachment ID for published posts (`Penalis_Default_Thumbnail`) |
 | `penalis_default_featured_image_audit` | Option | Last default thumbnail change (`state`, `user_id`, `user_login`, `time`) |
 | `penalis_views_schema_version` | Option | Installed schema version for `{prefix}penalis_post_views` |
@@ -625,23 +623,21 @@ a double `Enter` splits into a new `<p>` paragraph, while headings, lists, and
 empty paragraphs keep default TipTap behavior.
 
 ### 7.3 Standalone Avatar Storage
-Cropped profile photos uploaded from `/dashboard/?view=profile` are re-encoded
-server-side as opaque square JPEGs (`256×256`, quality 85, transparent sources
-flattened onto white) and stored directly inside
-`wp-content/uploads/penalis-avatars/u{user_id}-{12-hex}.jpg` instead of creating
-WordPress Media Library attachments. The stored basename is kept in user meta
-`_penalis_avatar_file`, and `Penalis_Avatar` registers `pre_get_avatar_data` as
-the built-in provider. Replacing or removing an avatar immediately removes the
-superseded derived file inside `penalis-avatars/` so storage stays at one file
-per user. Because the third-party *One User Avatar* plugin deletes
-`{prefix}user_avatar` and resets `avatar_default` in its `uninstall.php`,
-`Penalis_Avatar::maybe_migrate_legacy()` automatically copies existing
-`{prefix}user_avatar` attachment IDs into `_penalis_legacy_avatar_id` and
-`avatar_default_wp_user_avatar` into `penalis_default_avatar_id` (also exposed
-with a status check and manual re-sync button on **Pengaturan → Foto Profil**).
-Resolution checks `_penalis_avatar_file` → `_penalis_legacy_avatar_id` →
-`{prefix}user_avatar` → `penalis_default_avatar_id`, and legacy Media Library
-attachments are never deleted when a writer replaces or removes their photo.
+Cropped profile photos uploaded from `/dashboard/?view=profile` and the
+site-wide default profile photo uploaded from **Pengaturan → Akun & Pendaftaran**
+are re-encoded server-side as opaque square JPEGs (`256×256`, quality 85,
+transparent sources flattened onto white) and stored directly inside
+`wp-content/uploads/penalis-avatars/` (`u{user_id}-{12-hex}.jpg` for users and
+`default-{12-hex}.jpg` for the site default) instead of creating WordPress Media
+Library attachments. User filenames are kept in user meta `_penalis_avatar_file`
+and the default filename in option `penalis_default_avatar_file`;
+`Penalis_Avatar` registers `pre_get_avatar_data` as the built-in provider.
+Replacing or removing an avatar immediately removes the superseded derived file
+inside `penalis-avatars/` so storage stays at one file per user plus one optional
+default file. Resolution checks `_penalis_avatar_file` → `_penalis_legacy_avatar_id`
+→ `penalis_default_avatar_file` → `penalis_default_avatar_id`, and legacy Media
+Library attachments are never deleted when a writer replaces or removes their
+photo.
 
 ### 7.4 Hardcoded Indonesian UI Copy
 Penalis is an Indonesian literary community. User-facing copy in the dashboard,

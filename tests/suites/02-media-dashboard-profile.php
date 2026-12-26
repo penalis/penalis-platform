@@ -73,7 +73,7 @@ $penalis_legacy_attachment->post_type      = 'attachment';
 $penalis_legacy_attachment->post_mime_type = 'image/jpeg';
 $penalis_legacy_attachment->post_author    = 12;
 $GLOBALS['penalis_test_posts'][501]        = $penalis_legacy_attachment;
-update_user_meta( 12, Penalis_Avatar::meta_key(), 501 );
+update_user_meta( 12, Penalis_Avatar::META_LEGACY_ID, 501 );
 
 penalis_same( true, Penalis_Avatar::has_avatar( 12 ), 'Legacy attachment avatar reports has_avatar=true.' );
 $penalis_legacy_avatar = Penalis_Avatar::filter_avatar_data( array( 'size' => 96, 'alt' => '' ), 12 );
@@ -364,7 +364,7 @@ $GLOBALS['penalis_test_posts'][904] = $penalis_trashed;
 update_post_meta( 904, '_thumbnail_id', 805 );
 
 // Legacy avatar referencing 806.
-update_user_meta( 42, Penalis_Avatar::meta_key(), 806 );
+update_user_meta( 42, Penalis_Avatar::META_LEGACY_ID, 806 );
 
 // Another author's draft referencing 807 (must protect without leaking title to user 41).
 $penalis_other_post               = new WP_Post();

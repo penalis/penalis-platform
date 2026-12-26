@@ -967,80 +967,131 @@ unset(
 );
 
 /* -------------------------------------------------------------------------
- * Legacy One User Avatar protection & migration (Penalis_Avatar)
+ * Standalone site default avatar & legacy attachment fallback (Penalis_Avatar)
  * ---------------------------------------------------------------------- */
 
+delete_option( Penalis_Avatar::OPTION_DEFAULT_AVATAR_FILE );
 delete_option( Penalis_Avatar::OPTION_DEFAULT_AVATAR_ID );
-delete_option( Penalis_Avatar::OPTION_LEGACY_MIGRATED );
 
-$penalis_oua_img                 = new WP_Post();
-$penalis_oua_img->ID             = 995;
-$penalis_oua_img->post_author    = 1;
-$penalis_oua_img->post_type      = 'attachment';
-$penalis_oua_img->post_status    = 'inherit';
-$penalis_oua_img->post_mime_type = 'image/jpeg';
-$GLOBALS['penalis_test_posts'][995] = $penalis_oua_img;
+$penalis_def_upload_root            = sys_get_temp_dir() . '/penalis-def-avatar-test-' . uniqid( '', true );
+$penalis_prev_upload_dir            = isset( $GLOBALS['penalis_test_upload_dir'] ) ? $GLOBALS['penalis_test_upload_dir'] : null;
+$GLOBALS['penalis_test_upload_dir'] = array(
+	'basedir' => $penalis_def_upload_root,
+	'baseurl' => 'https://example.com/wp-content/uploads',
+	'error'   => false,
+);
 
-$penalis_oua_default                 = new WP_Post();
-$penalis_oua_default->ID             = 996;
-$penalis_oua_default->post_author    = 1;
-$penalis_oua_default->post_type      = 'attachment';
-$penalis_oua_default->post_status    = 'inherit';
-$penalis_oua_default->post_mime_type = 'image/webp';
-$GLOBALS['penalis_test_posts'][996]  = $penalis_oua_default;
+$penalis_leg_img                    = new WP_Post();
+$penalis_leg_img->ID                = 995;
+$penalis_leg_img->post_author       = 1;
+$penalis_leg_img->post_type         = 'attachment';
+$penalis_leg_img->post_status       = 'inherit';
+$penalis_leg_img->post_mime_type    = 'image/jpeg';
+$GLOBALS['penalis_test_posts'][995] = $penalis_leg_img;
 
-$penalis_oua_user                   = new WP_User( 997, array( 'penalis_writer' ) );
-$penalis_oua_user->user_login       = 'penulis_oua';
-$penalis_oua_user->display_name     = 'Penulis OUA';
-$GLOBALS['penalis_test_users'][997] = $penalis_oua_user;
+$penalis_leg_default                 = new WP_Post();
+$penalis_leg_default->ID             = 996;
+$penalis_leg_default->post_author    = 1;
+$penalis_leg_default->post_type      = 'attachment';
+$penalis_leg_default->post_status    = 'inherit';
+$penalis_leg_default->post_mime_type = 'image/webp';
+$GLOBALS['penalis_test_posts'][996]  = $penalis_leg_default;
 
-update_user_meta( 997, Penalis_Avatar::meta_key(), 995 );
-update_option( 'avatar_default', 'wp_user_avatar' );
-update_option( 'avatar_default_wp_user_avatar', 996 );
+$penalis_leg_user                   = new WP_User( 997, array( 'penalis_writer' ) );
+$penalis_leg_user->user_login       = 'penulis_legacy';
+$penalis_leg_user->display_name     = 'Penulis Legacy';
+$GLOBALS['penalis_test_users'][997] = $penalis_leg_user;
 
-// Before migration, status detects both unmigrated user and default avatar.
-$penalis_oua_before = Penalis_Avatar::legacy_migration_status();
-penalis_assert( $penalis_oua_before['pendingUsers'] >= 1, 'legacy_migration_status() detects unmigrated OUA user avatar.' );
-penalis_same( true, $penalis_oua_before['defaultNeedsBackup'], 'legacy_migration_status() detects unmigrated OUA default avatar.' );
+update_user_meta( 997, Penalis_Avatar::META_LEGACY_ID, 995 );
+update_option( Penalis_Avatar::OPTION_DEFAULT_AVATAR_ID, 996 );
 
-// Running migration copies both into Penalis-owned keys without deleting OUA keys.
-$penalis_oua_result = Penalis_Avatar::migrate_legacy_avatars();
-penalis_assert( $penalis_oua_result['migrated'] >= 1, 'migrate_legacy_avatars() copies OUA user avatar into _penalis_legacy_avatar_id.' );
-penalis_same( true, $penalis_oua_result['defaultBackedUp'], 'migrate_legacy_avatars() mirrors default avatar into penalis_default_avatar_id.' );
-penalis_same( 995, (int) get_user_meta( 997, Penalis_Avatar::META_LEGACY_ID, true ), '_penalis_legacy_avatar_id stores the migrated attachment ID.' );
-penalis_same( 995, (int) get_user_meta( 997, Penalis_Avatar::meta_key(), true ), 'Original OUA user meta is preserved untouched by migration.' );
-penalis_same( '1', (string) get_option( Penalis_Avatar::OPTION_LEGACY_MIGRATED, '0' ), 'Migration flag is set so subsequent requests skip the scan.' );
+penalis_same( 995, Penalis_Avatar::get_id( 997 ), 'Legacy user avatar resolves via _penalis_legacy_avatar_id.' );
+penalis_same( true, Penalis_Avatar::has_avatar( 997 ), 'has_avatar() is true for legacy attachment avatar.' );
+penalis_same( 996, Penalis_Avatar::default_avatar_id(), 'Legacy site default avatar resolves via penalis_default_avatar_id.' );
+penalis_same( true, Penalis_Avatar::has_default_avatar(), 'has_default_avatar() is true when legacy default attachment is set.' );
 
-// Simulate One User Avatar uninstall.php deleting OUA usermeta and resetting OUA options.
-delete_user_meta( 997, Penalis_Avatar::meta_key() );
-delete_option( 'avatar_default_wp_user_avatar' );
-update_option( 'avatar_default', 'mystery' );
+// Penalis_Media_Usage protects both legacy user avatar and legacy default avatar.
+$penalis_leg_usage_user = Penalis_Media_Usage::inspect( 995 );
+penalis_same( true, $penalis_leg_usage_user['inUse'], 'Penalis_Media_Usage protects attachment referenced by _penalis_legacy_avatar_id.' );
+penalis_same( false, $penalis_leg_usage_user['canDelete'], 'Penalis_Media_Usage blocks deleting _penalis_legacy_avatar_id attachment.' );
 
-penalis_same( 995, Penalis_Avatar::get_id( 997 ), 'User avatar survives One User Avatar uninstallation via _penalis_legacy_avatar_id.' );
-penalis_same( true, Penalis_Avatar::has_avatar( 997 ), 'has_avatar() remains true after OUA uninstall.' );
-penalis_same( 996, Penalis_Avatar::default_avatar_id(), 'Site default avatar survives One User Avatar uninstallation via penalis_default_avatar_id.' );
+$penalis_leg_usage_def = Penalis_Media_Usage::inspect( 996 );
+penalis_same( true, $penalis_leg_usage_def['inUse'], 'Penalis_Media_Usage protects attachment referenced by penalis_default_avatar_id.' );
 
-// Penalis_Media_Usage protects both the backed-up legacy avatar and backed-up default avatar.
-$penalis_oua_usage_user = Penalis_Media_Usage::inspect( 995 );
-penalis_same( true, $penalis_oua_usage_user['inUse'], 'Penalis_Media_Usage protects attachment referenced by _penalis_legacy_avatar_id.' );
-penalis_same( false, $penalis_oua_usage_user['canDelete'], 'Penalis_Media_Usage blocks deleting _penalis_legacy_avatar_id attachment.' );
+// Uploading a standalone site default avatar saves under penalis-avatars/default-{12-hex}.jpg and detaches legacy ID.
+$penalis_def_gif_src = $penalis_make_gif( 300, 300 );
+$penalis_def_file_1  = Penalis_Avatar::upload_default(
+	array(
+		'tmp_name' => $penalis_def_gif_src,
+		'error'    => UPLOAD_ERR_OK,
+		'size'     => filesize( $penalis_def_gif_src ),
+	)
+);
+unlink( $penalis_def_gif_src );
 
-$penalis_oua_usage_def = Penalis_Media_Usage::inspect( 996 );
-penalis_same( true, $penalis_oua_usage_def['inUse'], 'Penalis_Media_Usage protects attachment referenced by penalis_default_avatar_id.' );
+penalis_assert( is_string( $penalis_def_file_1 ) && Penalis_Avatar::is_valid_default_filename( $penalis_def_file_1 ), 'upload_default() stores a validated default-{12-hex}.jpg filename.' );
+penalis_same( $penalis_def_file_1, Penalis_Avatar::get_default_file(), 'get_default_file() returns stored standalone default filename.' );
+penalis_same( 0, Penalis_Avatar::default_avatar_id(), 'upload_default() detaches legacy penalis_default_avatar_id.' );
+penalis_same(
+	'https://example.com/wp-content/uploads/penalis-avatars/' . $penalis_def_file_1,
+	Penalis_Avatar::default_avatar_url(),
+	'default_avatar_url() returns standalone penalis-avatars URL.'
+);
 
-// Explicitly clearing user avatar removes both _penalis_legacy_avatar_id and OUA meta.
+$penalis_guest_avatar = Penalis_Avatar::filter_avatar_data( array( 'size' => 96, 'alt' => '' ), 'guest@example.com' );
+penalis_same(
+	'https://example.com/wp-content/uploads/penalis-avatars/' . $penalis_def_file_1,
+	$penalis_guest_avatar['url'],
+	'filter_avatar_data() serves standalone default avatar for users without a custom photo.'
+);
+penalis_same( false, $penalis_guest_avatar['found_avatar'], 'Standalone default avatar preserves found_avatar=false.' );
+
+// Replacing the standalone default avatar deletes the previous file immediately.
+$penalis_def_path_1  = Penalis_Avatar::get_default_file_path();
+$penalis_def_gif_2   = $penalis_make_gif( 320, 320 );
+$penalis_def_file_2  = Penalis_Avatar::upload_default(
+	array(
+		'tmp_name' => $penalis_def_gif_2,
+		'error'    => UPLOAD_ERR_OK,
+		'size'     => filesize( $penalis_def_gif_2 ),
+	)
+);
+unlink( $penalis_def_gif_2 );
+
+penalis_assert( is_string( $penalis_def_file_2 ) && $penalis_def_file_2 !== $penalis_def_file_1, 'Replacing default avatar generates a fresh cache-busting filename.' );
+penalis_same( false, file_exists( $penalis_def_path_1 ), 'Previous standalone default avatar file is removed on replacement.' );
+
+// Clearing default avatar removes the standalone file and resets options.
+$penalis_def_path_2 = Penalis_Avatar::get_default_file_path();
+Penalis_Avatar::clear_default();
+penalis_same( '', Penalis_Avatar::get_default_file(), 'clear_default() clears penalis_default_avatar_file.' );
+penalis_same( false, Penalis_Avatar::has_default_avatar(), 'has_default_avatar() is false after clear_default().' );
+penalis_same( false, file_exists( $penalis_def_path_2 ), 'clear_default() deletes the standalone default file from disk.' );
+
+// Explicitly clearing user avatar detaches _penalis_legacy_avatar_id.
 Penalis_Avatar::clear( 997 );
 penalis_same( 0, Penalis_Avatar::get_id( 997 ), 'Penalis_Avatar::clear() detaches _penalis_legacy_avatar_id.' );
 
-// Explicitly clearing site default avatar (stored as "0") returns 0 even if OUA option still exists.
-update_option( 'avatar_default', 'wp_user_avatar' );
-update_option( 'avatar_default_wp_user_avatar', 996 );
-update_option( Penalis_Avatar::OPTION_DEFAULT_AVATAR_ID, '0' );
-penalis_same( 0, Penalis_Avatar::default_avatar_id(), 'Explicitly cleared penalis_default_avatar_id ("0") does not fall back to OUA option.' );
+// Clean up temporary upload directory.
+if ( is_dir( $penalis_def_upload_root . '/penalis-avatars' ) ) {
+	foreach ( array( 'index.php', '.htaccess' ) as $penalis_guard_file ) {
+		if ( is_file( $penalis_def_upload_root . '/penalis-avatars/' . $penalis_guard_file ) ) {
+			unlink( $penalis_def_upload_root . '/penalis-avatars/' . $penalis_guard_file );
+		}
+	}
+	@rmdir( $penalis_def_upload_root . '/penalis-avatars' );
+}
+if ( is_dir( $penalis_def_upload_root ) ) {
+	@rmdir( $penalis_def_upload_root );
+}
+if ( null !== $penalis_prev_upload_dir ) {
+	$GLOBALS['penalis_test_upload_dir'] = $penalis_prev_upload_dir;
+} else {
+	unset( $GLOBALS['penalis_test_upload_dir'] );
+}
 
+delete_option( Penalis_Avatar::OPTION_DEFAULT_AVATAR_FILE );
 delete_option( Penalis_Avatar::OPTION_DEFAULT_AVATAR_ID );
-delete_option( Penalis_Avatar::OPTION_LEGACY_MIGRATED );
-delete_option( 'avatar_default_wp_user_avatar' );
 unset( $GLOBALS['penalis_test_users'][997], $GLOBALS['penalis_test_posts'][995], $GLOBALS['penalis_test_posts'][996] );
 
 /* -------------------------------------------------------------------------

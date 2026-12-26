@@ -51,7 +51,7 @@ if ( empty( $penalis_uploads['error'] ) && ! empty( $penalis_uploads['basedir'] 
 				if (
 					'index.php' === $penalis_avatar_entry ||
 					'.htaccess' === $penalis_avatar_entry ||
-					1 === preg_match( '/^u[0-9]+-[a-f0-9]{12}\.jpg$/', $penalis_avatar_entry )
+					1 === preg_match( '/^(?:u[0-9]+|default)-[a-f0-9]{12}\.jpg$/', $penalis_avatar_entry )
 				) {
 					$penalis_avatar_path = $penalis_avatar_dir . '/' . $penalis_avatar_entry;
 					if ( is_file( $penalis_avatar_path ) ) {
@@ -121,7 +121,8 @@ $penalis_options = array(
 	// Site-wide default featured image fallback for published posts.
 	'penalis_default_featured_image_id',
 	'penalis_default_featured_image_audit',
-	// Penalis-owned backup of default avatar and legacy avatar migration flag.
+	// Standalone default avatar filename and legacy fallback/migration options.
+	'penalis_default_avatar_file',
 	'penalis_default_avatar_id',
 	'penalis_legacy_avatar_migrated',
 	// Built-in post views counter settings and migration flags.

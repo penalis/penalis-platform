@@ -87,7 +87,6 @@ final class Penalis_Settings {
 		add_action( 'admin_post_penalis_save_registration', array( __CLASS__, 'handle_save_registration' ) );
 		add_action( 'admin_post_penalis_save_rate_limits', array( __CLASS__, 'handle_save_rate_limits' ) );
 		add_action( 'admin_post_penalis_reset_rate_limits', array( __CLASS__, 'handle_reset_rate_limits' ) );
-		add_action( 'admin_post_penalis_migrate_legacy_avatars', array( __CLASS__, 'handle_migrate_legacy_avatars' ) );
 		add_action( 'admin_post_penalis_save_default_thumbnail', array( __CLASS__, 'handle_save_default_thumbnail' ) );
 		add_action( 'admin_post_penalis_save_views', array( __CLASS__, 'handle_save_views' ) );
 		add_action( 'admin_post_penalis_migrate_pvc_views', array( __CLASS__, 'handle_migrate_pvc_views' ) );
@@ -164,14 +163,6 @@ final class Penalis_Settings {
 					'input'   => '#penalis-brand-icon-id',
 					'preview' => '#penalis-brand-icon-preview',
 					'title'   => 'Ikon Share Card',
-				),
-			),
-			'registration'    => array(
-				array(
-					'trigger' => '#penalis-default-avatar-choose',
-					'input'   => '#penalis-default-avatar-id',
-					'preview' => '#penalis-default-avatar-preview',
-					'title'   => 'Foto profil bawaan',
 				),
 			),
 			'article-display' => array(
@@ -700,22 +691,22 @@ final class Penalis_Settings {
 	 */
 	public static function message_for( $key ) {
 		$messages = array(
-			'saved'                   => 'Pengaturan berhasil disimpan.',
-			'reset_single'            => 'Template email telah dikembalikan ke teks bawaan.',
-			'reset_all'               => 'Semua template email telah dikembalikan ke teks bawaan.',
-			'avatar_saved'            => 'Foto profil bawaan telah diperbarui.',
-			'legacy_avatars_migrated' => 'Foto profil lama dari One User Avatar telah diamankan ke Penalis Platform.',
-			'thumbnail_saved'         => 'Thumbnail bawaan karya tulis telah diperbarui.',
-			'thumbnail_cleared'       => 'Thumbnail bawaan karya tulis telah dihapus.',
-			'views_saved'             => 'Pengaturan penghitung views berhasil disimpan.',
-			'views_migrated'          => 'Data total views dari Post Views Counter telah disinkronkan ke Penalis Platform.',
-			'toc_saved'               => 'Pengaturan Table of Contents berhasil disimpan.',
-			'rate_limits_reset'       => 'Batas percobaan dikembalikan ke nilai bawaan. Daftar proxy tepercaya tidak diubah.',
-			'email_branding_saved'    => 'Identitas & tampilan email berhasil disimpan.',
-			'email_branding_reset'    => 'Identitas & tampilan email dikembalikan ke nilai bawaan.',
-			'security_reset'          => 'Pengaturan keamanan & OTP dikembalikan ke nilai bawaan.',
-			'performance_reset'       => 'Pengaturan cache, retensi log & analitik dikembalikan ke nilai bawaan.',
-			'caches_cleared'          => 'Cache direktori kontributor dan #KalimatHariIni telah dibersihkan.',
+			'saved'                => 'Pengaturan berhasil disimpan.',
+			'reset_single'         => 'Template email telah dikembalikan ke teks bawaan.',
+			'reset_all'            => 'Semua template email telah dikembalikan ke teks bawaan.',
+			'avatar_saved'         => 'Foto profil bawaan telah diperbarui.',
+			'avatar_cleared'       => 'Foto profil bawaan telah dihapus.',
+			'thumbnail_saved'      => 'Thumbnail bawaan karya tulis telah diperbarui.',
+			'thumbnail_cleared'    => 'Thumbnail bawaan karya tulis telah dihapus.',
+			'views_saved'          => 'Pengaturan penghitung views berhasil disimpan.',
+			'views_migrated'       => 'Data total views dari Post Views Counter telah disinkronkan ke Penalis Platform.',
+			'toc_saved'            => 'Pengaturan Table of Contents berhasil disimpan.',
+			'rate_limits_reset'    => 'Batas percobaan dikembalikan ke nilai bawaan. Daftar proxy tepercaya tidak diubah.',
+			'email_branding_saved' => 'Identitas & tampilan email berhasil disimpan.',
+			'email_branding_reset' => 'Identitas & tampilan email dikembalikan ke nilai bawaan.',
+			'security_reset'       => 'Pengaturan keamanan & OTP dikembalikan ke nilai bawaan.',
+			'performance_reset'    => 'Pengaturan cache, retensi log & analitik dikembalikan ke nilai bawaan.',
+			'caches_cleared'       => 'Cache direktori kontributor dan #KalimatHariIni telah dibersihkan.',
 		);
 
 		$key = sanitize_key( (string) $key );
@@ -907,15 +898,6 @@ final class Penalis_Settings {
 	 */
 	public static function handle_reset_rate_limits() {
 		Penalis_Settings_Security::handle_reset_rate_limits();
-	}
-
-	/**
-	 * Handle manual re-sync of legacy One User Avatar metadata into Penalis keys.
-	 *
-	 * @return void
-	 */
-	public static function handle_migrate_legacy_avatars() {
-		Penalis_Settings_Account::handle_migrate_legacy_avatars();
 	}
 
 	/**

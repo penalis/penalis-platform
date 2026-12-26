@@ -106,7 +106,7 @@ composer check           # Run composer lint + php tests/run-tests.php
   `POST /account/onboarding/dismiss`), public writer guide config sync,
   shortcode rendering, and idempotent page setup (`Penalis_Writer_Guide`,
   `Penalis_Activator::ensure_writer_guide_page()`), built-in default
-  featured image (`Penalis_Default_Thumbnail`), legacy One User Avatar backup &
+  featured image (`Penalis_Default_Thumbnail`), standalone default avatar &
   fallback resolution (`Penalis_Avatar`), built-in post reactions & admin
   overrides (`Penalis_Reactions`), built-in post views counter, PVC migration,
   Atlas `pvc_get_post_views()` / `posts_clauses` bridge, and admin overrides
@@ -424,5 +424,6 @@ Use this checklist to verify a deployment on a staging or local WordPress site:
       `_lwptoc_settings` posts).
     - Verify **Penalis → Pengaturan → Thumbnail** applies the fallback featured
       image to published posts without a thumbnail, and **Penalis → Pengaturan →
-      Foto Profil** reports legacy One User Avatar backup status.
+      Akun & Pendaftaran** uploads and clears the standalone site default avatar
+      in `uploads/penalis-avatars/`.
 

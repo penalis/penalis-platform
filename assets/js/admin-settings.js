@@ -26,7 +26,13 @@
 
 	const dirtyForms = new Set();
 	let submitting = false;
-	const formValues = (form) => JSON.stringify(Array.from(new FormData(form)));
+	const formValues = (form) => JSON.stringify(
+		Array.from(new FormData(form), ([k, v]) => (
+			typeof File !== 'undefined' && v instanceof File
+				? [k, v.name, v.size, v.name || v.size ? v.lastModified : 0]
+				: [k, v]
+		))
+	);
 	settings.querySelectorAll('[data-penalis-save-state]').forEach((status) => {
 		const form = status.closest('form');
 		const initial = formValues(form);
@@ -64,6 +70,23 @@
 			event.returnValue = '';
 		}
 	});
+
+	const avatarFileInput = settings.querySelector('#penalis-default-avatar-file');
+	const avatarPreview = settings.querySelector('#penalis-default-avatar-preview');
+	if (avatarFileInput && avatarPreview) {
+		let previewUrl = '';
+		avatarFileInput.addEventListener('change', () => {
+			if (previewUrl) {
+				URL.revokeObjectURL(previewUrl);
+				previewUrl = '';
+			}
+			const file = avatarFileInput.files?.[0];
+			if (!file) return;
+			previewUrl = URL.createObjectURL(file);
+			avatarPreview.src = previewUrl;
+			avatarPreview.style.display = '';
+		});
+	}
 
 	const feedback = settings.querySelector('[data-penalis-feedback]');
 	if (feedback?.dataset.penalisFeedback) {

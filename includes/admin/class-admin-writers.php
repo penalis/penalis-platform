@@ -31,10 +31,18 @@ final class Penalis_Admin_Writers {
 
 		check_admin_referer( 'penalis_default_avatar' );
 
-		$clear  = isset( $_POST['penalis_clear_default_avatar'] );
-		$avatar = isset( $_POST['penalis_default_avatar_id'] ) ? absint( wp_unslash( $_POST['penalis_default_avatar_id'] ) ) : 0;
+		$clear = isset( $_POST['penalis_clear_default_avatar'] );
 
-		if ( ! $clear && ( $avatar <= 0 || ! wp_attachment_is_image( $avatar ) ) ) {
+		if ( $clear ) {
+			Penalis_Avatar::clear_default();
+			Penalis_Settings::redirect( 'registration', 'avatar_cleared', array( 'penalis_section' => 'avatar' ) );
+		}
+
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated inside Penalis_Avatar::upload_default().
+		$file   = isset( $_FILES['penalis_default_avatar_file'] ) && is_array( $_FILES['penalis_default_avatar_file'] ) ? $_FILES['penalis_default_avatar_file'] : null;
+		$result = Penalis_Avatar::upload_default( $file );
+
+		if ( is_wp_error( $result ) ) {
 			Penalis_Settings::redirect(
 				'registration',
 				'',
@@ -43,16 +51,6 @@ final class Penalis_Admin_Writers {
 					'penalis_section' => 'avatar',
 				)
 			);
-		}
-
-		if ( $clear ) {
-			update_option( Penalis_Avatar::OPTION_DEFAULT_AVATAR_ID, '0', false );
-			update_option( 'avatar_default_wp_user_avatar', '' );
-			update_option( 'avatar_default', 'mystery' );
-		} else {
-			update_option( Penalis_Avatar::OPTION_DEFAULT_AVATAR_ID, $avatar, false );
-			update_option( 'avatar_default_wp_user_avatar', $avatar );
-			update_option( 'avatar_default', 'wp_user_avatar' );
 		}
 
 		Penalis_Settings::redirect( 'registration', 'avatar_saved', array( 'penalis_section' => 'avatar' ) );
