@@ -4,7 +4,7 @@ Tags: writing, dashboard, editorial, publishing, community
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 2.21.0
+Stable tag: 2.22.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,6 +127,9 @@ by MIME type and by inspecting the image header (`getimagesize()`), so SVG and
 renamed executable files are rejected.
 
 == Changelog ==
+
+= 2.22.0 =
+* Feature: Add WP-CLI `wp penalis avatar prune-legacy-media --manifest=<path> [--dry-run] [--limit=<n>]` command to permanently remove migrated legacy avatar attachments from WordPress Media Library (and Cloudflare R2 via Penalis Media), guarded by `Penalis_Media_Usage::inspect()` and site branding asset checks (`site_icon`, `custom_logo`, Share Card brand assets, email header logo).
 
 = 2.21.0 =
 * Feature: Store the site-wide default profile photo as a standalone `256×256` JPEG inside `wp-content/uploads/penalis-avatars/default-{12-hex}.jpg` (`penalis_default_avatar_file`) with direct file upload and live preview under **Penalis → Pengaturan → Akun & Pendaftaran**, keeping read-only fallback to `penalis_default_avatar_id` until migrated.
