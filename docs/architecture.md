@@ -639,8 +639,9 @@ default file. Resolution checks `_penalis_avatar_file` → `_penalis_legacy_avat
 → `penalis_default_avatar_file` → `penalis_default_avatar_id`, and legacy Media
 Library attachments are never deleted when a writer replaces or removes their
 photo. For bulk non-destructive migration of legacy Media Library / R2 avatars
-into `uploads/penalis-avatars/`, the plugin registers `wp penalis avatar status`
-and `wp penalis avatar migrate-legacy [--dry-run] [--user-id=<id>] [--limit=<n>] [--include-default] [--manifest=<path>]` (`Penalis_Avatar_Cli`).
+into `uploads/penalis-avatars/`, the plugin registers `wp penalis avatar status`,
+`wp penalis avatar migrate-legacy [--dry-run] [--user-id=<id>] [--limit=<n>] [--include-default] [--manifest=<path>]`,
+and `wp penalis avatar prune-legacy-media --manifest=<path> [--dry-run] [--limit=<n>]` (`Penalis_Avatar_Cli`).
 
 ### 7.4 Hardcoded Indonesian UI Copy
 Penalis is an Indonesian literary community. User-facing copy in the dashboard,

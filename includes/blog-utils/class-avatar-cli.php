@@ -218,6 +218,126 @@ final class Penalis_Avatar_Cli {
 	}
 
 	/**
+	 * Permanently delete migrated legacy avatar attachments from Media Library (and R2 via Penalis Media).
+	 *
+	 * Reads the exact attachment IDs recorded in a `migrate-legacy` JSON manifest and runs
+	 * multi-layer safety guards (`Penalis_Media_Usage::inspect()`, site branding assets, image check)
+	 * before deleting each attachment with `wp_delete_attachment( $id, true )`.
+	 *
+	 * ## OPTIONS
+	 *
+	 * --manifest=<path>
+	 * : Path to the JSON manifest written by `wp penalis avatar migrate-legacy --manifest=...`.
+	 *
+	 * [--dry-run]
+	 * : Verify every attachment in the manifest without deleting anything.
+	 *
+	 * [--limit=<n>]
+	 * : Maximum number of unique attachment IDs to process in this run (0 = no limit).
+	 * ---
+	 * default: 0
+	 * ---
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     sudo -u www-data wp penalis avatar prune-legacy-media --manifest=/var/www/penalis/backups/avatar-migration.json --dry-run
+	 *     sudo -u www-data wp penalis avatar prune-legacy-media --manifest=/var/www/penalis/backups/avatar-migration.json
+	 *
+	 * @subcommand prune-legacy-media
+	 *
+	 * @param array<int,string>   $args       Positional arguments.
+	 * @param array<string,mixed> $assoc_args Associative arguments.
+	 * @return void
+	 */
+	public function prune_legacy_media( $args, $assoc_args ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed -- WP-CLI command signature.
+		$manifest_path = isset( $assoc_args['manifest'] ) ? (string) $assoc_args['manifest'] : '';
+		$dry_run       = (bool) WP_CLI\Utils\get_flag_value( $assoc_args, 'dry-run', false );
+		$limit         = isset( $assoc_args['limit'] ) ? absint( $assoc_args['limit'] ) : 0;
+
+		if ( '' === $manifest_path || ! is_file( $manifest_path ) || ! is_readable( $manifest_path ) ) {
+			WP_CLI::error( sprintf( 'Manifest file not found or unreadable: %s', $manifest_path ) );
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading local CLI manifest JSON file.
+		$raw     = file_get_contents( $manifest_path );
+		$decoded = is_string( $raw ) ? json_decode( $raw, true ) : null;
+		if ( ! is_array( $decoded ) ) {
+			WP_CLI::error( sprintf( 'Invalid JSON manifest: %s', $manifest_path ) );
+		}
+
+		$attachment_ids = Penalis_Avatar::extract_manifest_attachment_ids( $decoded );
+		if ( empty( $attachment_ids ) ) {
+			WP_CLI::success( 'No attachment IDs found in manifest.' );
+			return;
+		}
+
+		if ( $limit > 0 ) {
+			$attachment_ids = array_slice( $attachment_ids, 0, $limit );
+		}
+
+		if ( ! $dry_run && function_exists( 'posix_geteuid' ) && 0 === posix_geteuid() ) {
+			WP_CLI::warning( 'Running as root. On production, prefer `sudo -u www-data wp ...`.' );
+		}
+
+		$eligible = 0;
+		$deleted  = 0;
+		$skipped  = 0;
+		$errors   = 0;
+
+		foreach ( $attachment_ids as $att_id ) {
+			$check      = Penalis_Avatar::inspect_prune_candidate( $att_id );
+			$file_label = '' !== $check['file'] ? $check['file'] : '(no file meta)';
+
+			if ( ! $check['eligible'] ) {
+				++$skipped;
+				WP_CLI::warning( sprintf( '[att #%d] skipped (%s) — %s', $att_id, $file_label, $check['reason'] ) );
+				continue;
+			}
+
+			if ( $dry_run ) {
+				++$eligible;
+				WP_CLI::log( sprintf( '[att #%d] eligible — %s', $att_id, $file_label ) );
+				continue;
+			}
+
+			$result = wp_delete_attachment( $att_id, true );
+			if ( false === $result || null === $result ) {
+				++$errors;
+				WP_CLI::warning( sprintf( '[att #%d] delete failed — %s', $att_id, $file_label ) );
+				continue;
+			}
+
+			++$deleted;
+			WP_CLI::log( sprintf( '[att #%d] deleted — %s', $att_id, $file_label ) );
+		}
+
+		if ( $dry_run ) {
+			WP_CLI::success(
+				sprintf(
+					'Dry run complete: %d eligible, %d skipped, %d total in manifest.',
+					$eligible,
+					$skipped,
+					count( $attachment_ids )
+				)
+			);
+			return;
+		}
+
+		$summary = sprintf(
+			'Prune complete: %d deleted, %d skipped, %d errors.',
+			$deleted,
+			$skipped,
+			$errors
+		);
+
+		if ( $errors > 0 ) {
+			WP_CLI::warning( $summary );
+		} else {
+			WP_CLI::success( $summary );
+		}
+	}
+
+	/**
 	 * Resolve user IDs to process for legacy migration.
 	 *
 	 * @param int $target_user_id Specific user ID, or 0 for all legacy users.

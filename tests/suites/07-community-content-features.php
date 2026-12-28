@@ -1103,6 +1103,40 @@ penalis_same( 'standalone', $penalis_avatar_status['default_mode'], 'storage_sta
 penalis_same( $penalis_imported_def_jpg, $penalis_avatar_status['default_file'], 'storage_status() reports standalone default_file.' );
 Penalis_Avatar::clear_default();
 
+// Manifest extraction & prune-legacy-media safety guards.
+$penalis_manifest_ids = Penalis_Avatar::extract_manifest_attachment_ids(
+	array(
+		'default' => array( 'attachment_id' => 996 ),
+		'users'   => array(
+			array( 'user_id' => 1, 'attachment_id' => 995 ),
+			array( 'user_id' => 2, 'attachment_id' => 995 ), // duplicate shared attachment.
+			array( 'user_id' => 3, 'attachment_id' => 996 ), // duplicate default attachment.
+			array( 'user_id' => 4, 'attachment_id' => 0 ),
+		),
+	)
+);
+penalis_same( array( 995, 996 ), $penalis_manifest_ids, 'extract_manifest_attachment_ids() returns sorted unique positive IDs.' );
+
+// Unused legacy attachment is eligible for pruning.
+$penalis_prune_ok = Penalis_Avatar::inspect_prune_candidate( 995 );
+penalis_same( true, $penalis_prune_ok['eligible'], 'Unused legacy image attachment is eligible for pruning.' );
+
+// Attachment still referenced by _penalis_legacy_avatar_id is blocked.
+update_user_meta( 997, Penalis_Avatar::META_LEGACY_ID, 995 );
+$penalis_prune_in_use = Penalis_Avatar::inspect_prune_candidate( 995 );
+penalis_same( false, $penalis_prune_in_use['eligible'], 'Attachment still referenced by _penalis_legacy_avatar_id is blocked from pruning.' );
+delete_user_meta( 997, Penalis_Avatar::META_LEGACY_ID );
+
+// Attachment used as site_icon is blocked from pruning.
+update_option( 'site_icon', 996 );
+$penalis_prune_icon = Penalis_Avatar::inspect_prune_candidate( 996 );
+penalis_same( false, $penalis_prune_icon['eligible'], 'Attachment used as site_icon is blocked from pruning.' );
+delete_option( 'site_icon' );
+
+// Missing attachment is blocked from pruning.
+$penalis_prune_missing = Penalis_Avatar::inspect_prune_candidate( 99999 );
+penalis_same( false, $penalis_prune_missing['eligible'], 'Missing attachment is blocked from pruning.' );
+
 // Clean up temporary upload directory.
 if ( is_dir( $penalis_def_upload_root . '/penalis-avatars' ) ) {
 	foreach ( array( 'index.php', '.htaccess' ) as $penalis_guard_file ) {

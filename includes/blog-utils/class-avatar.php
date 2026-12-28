@@ -1136,6 +1136,139 @@ final class Penalis_Avatar {
 	}
 
 	/**
+	 * Extract unique legacy attachment IDs from a decoded `migrate-legacy` JSON manifest.
+	 *
+	 * @param mixed $manifest Decoded JSON manifest array.
+	 * @return int[] Sorted unique positive attachment IDs.
+	 */
+	public static function extract_manifest_attachment_ids( $manifest ) {
+		if ( ! is_array( $manifest ) ) {
+			return array();
+		}
+
+		$ids = array();
+
+		if ( isset( $manifest['default'] ) && is_array( $manifest['default'] ) && ! empty( $manifest['default']['attachment_id'] ) ) {
+			$default_id = (int) $manifest['default']['attachment_id'];
+			if ( $default_id > 0 ) {
+				$ids[ $default_id ] = true;
+			}
+		}
+
+		if ( isset( $manifest['users'] ) && is_array( $manifest['users'] ) ) {
+			foreach ( $manifest['users'] as $entry ) {
+				if ( ! is_array( $entry ) || empty( $entry['attachment_id'] ) ) {
+					continue;
+				}
+				$att_id = (int) $entry['attachment_id'];
+				if ( $att_id > 0 ) {
+					$ids[ $att_id ] = true;
+				}
+			}
+		}
+
+		$unique = array_map( 'intval', array_keys( $ids ) );
+		sort( $unique, SORT_NUMERIC );
+
+		return $unique;
+	}
+
+	/**
+	 * Map attachment IDs currently used by site identity or branding settings.
+	 *
+	 * @return array<int,string> Attachment ID => human-readable reason.
+	 */
+	public static function protected_site_asset_ids() {
+		$protected = array();
+
+		$site_icon = (int) get_option( 'site_icon', 0 );
+		if ( $site_icon > 0 ) {
+			$protected[ $site_icon ] = 'Used as WordPress site_icon.';
+		}
+
+		if ( function_exists( 'get_theme_mod' ) ) {
+			$custom_logo = (int) get_theme_mod( 'custom_logo', 0 );
+			if ( $custom_logo > 0 ) {
+				$protected[ $custom_logo ] = 'Used as theme custom_logo.';
+			}
+		}
+
+		if ( class_exists( 'Penalis_Config' ) ) {
+			$general = Penalis_Config::general();
+			if ( ! empty( $general['brand_logo_id'] ) ) {
+				$protected[ (int) $general['brand_logo_id'] ] = 'Used as Share Card brand logo.';
+			}
+			if ( ! empty( $general['brand_icon_id'] ) ) {
+				$protected[ (int) $general['brand_icon_id'] ] = 'Used as Share Card brand icon.';
+			}
+
+			$email = Penalis_Config::email_branding();
+			if ( ! empty( $email['logo_id'] ) ) {
+				$protected[ (int) $email['logo_id'] ] = 'Used as transactional email header logo.';
+			}
+		}
+
+		return $protected;
+	}
+
+	/**
+	 * Verify whether a legacy avatar attachment is safe to permanently prune.
+	 *
+	 * Guards against deleting missing/non-image posts, site identity/branding assets,
+	 * or any attachment still referenced by posts, thumbnails, or avatar settings.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 * @return array{eligible:bool,attachment_id:int,file:string,reason:string}
+	 */
+	public static function inspect_prune_candidate( $attachment_id ) {
+		$attachment_id = (int) $attachment_id;
+		$file          = $attachment_id > 0 ? (string) get_post_meta( $attachment_id, '_wp_attached_file', true ) : '';
+		$base          = array(
+			'eligible'      => false,
+			'attachment_id' => $attachment_id,
+			'file'          => $file,
+			'reason'        => '',
+		);
+
+		if ( $attachment_id <= 0 ) {
+			$base['reason'] = 'Invalid attachment ID.';
+			return $base;
+		}
+
+		$post = get_post( $attachment_id );
+		if ( ! $post || 'attachment' !== $post->post_type ) {
+			$base['reason'] = 'Attachment not found (already deleted or not an attachment).';
+			return $base;
+		}
+
+		if ( ! wp_attachment_is_image( $attachment_id ) ) {
+			$base['reason'] = 'Attachment is not an image.';
+			return $base;
+		}
+
+		$protected = self::protected_site_asset_ids();
+		if ( isset( $protected[ $attachment_id ] ) ) {
+			$base['reason'] = $protected[ $attachment_id ];
+			return $base;
+		}
+
+		if ( class_exists( 'Penalis_Media_Usage' ) ) {
+			$usage = Penalis_Media_Usage::inspect( $attachment_id );
+			if ( ! empty( $usage['inUse'] ) ) {
+				$base['reason'] = '' !== (string) $usage['reason']
+					? (string) $usage['reason']
+					: 'Attachment is still in use.';
+				return $base;
+			}
+		}
+
+		$base['eligible'] = true;
+		$base['reason']   = 'Unused legacy avatar attachment.';
+
+		return $base;
+	}
+
+	/**
 	 * Delete a single validated standalone avatar file (user or default) from `penalis-avatars/`.
 	 *
 	 * @param string $filename Stored basename.
